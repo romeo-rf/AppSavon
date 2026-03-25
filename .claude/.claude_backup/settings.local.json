@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \":*)",
+      "Bash(pip install:*)",
+      "Bash(node -e \":*)",
+      "Bash(node:*)",
+      "Bash(npx create-expo-app@latest . --template blank-typescript --yes)",
+      "Bash(cp -r \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon/.claude\" \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/.claude_backup\")",
+      "Bash(rm -rf \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon/.claude\")"
+    ]
+  }
+}

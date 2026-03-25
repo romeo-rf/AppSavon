@@ -38,6 +38,8 @@ create table ingredients (
   avoid_for text[] default '{}',
   allergens text[] default '{}',
   properties text[] default '{}',
+  compatible_formats text[] default '{"solide","liquide"}',
+  compatible_zones text[] default '{"visage","corps","mains","cheveux"}',
   scent_profile text,
   color_hex text not null default '#CCCCCC',
   default_pct numeric not null,
@@ -52,6 +54,8 @@ create table soaps (
   name text not null,
   mode text not null default 'novice',
   ingredients jsonb not null default '[]',
+  format text not null default 'solide',
+  body_zone text not null default 'corps',
   color text,
   shape text,
   scent_profile text,
@@ -68,6 +72,8 @@ create policy "Public soaps viewable" on soaps for select using (is_public = tru
 create policy "Users manage own soaps" on soaps for all using (auth.uid() = user_id);
 create index soaps_scent_profile_idx on soaps(scent_profile);
 create index soaps_target_problem_idx on soaps(target_problem);
+create index soaps_format_idx on soaps(format);
+create index soaps_body_zone_idx on soaps(body_zone);
 create index soaps_is_public_idx on soaps(is_public);
 
 -- Likes

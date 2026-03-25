@@ -1,13 +1,13 @@
 # PRD — Mon Beau Savon
 **Hackathon CReATE a good app** | Pitch : 03 avril 2026
 Date : 24 mars 2026
-Version : 1.3
+Version : 1.4 — ajout format liquide + zone du corps
 
 ---
 
 ## 1. Contexte et objectif
 
-"Mon beau savon" est une application mobile permettant à chaque utilisateur de créer son savon unique et personnalisé. La société éponyme fabrique et livre physiquement les savons commandés. L'app est à la fois un configurateur de produit, un réseau social créatif, et un canal de vente e-commerce.
+"Mon beau savon" est une application mobile permettant à chaque utilisateur de créer son savon unique et personnalisé — **solide ou liquide**, adapté à une zone du corps spécifique (visage, corps, mains, cheveux). La société éponyme fabrique et livre physiquement les savons commandés. L'app est à la fois un configurateur de produit, un réseau social créatif, et un canal de vente e-commerce.
 
 **Contrainte obligatoire** : l'application doit être inclusive au sens des standards WCAG/W3C (accessibilité visuelle, cognitive, auditive, culturelle, technique et économique).
 
@@ -92,10 +92,12 @@ Barre de navigation inférieure à 4 onglets (MVP) :
 
 | Feature | MVP | Post-hackathon |
 |---|---|---|
+| Choix format (solide / liquide) | ✅ | — |
+| Choix zone du corps (visage, corps, mains, cheveux) | ✅ | — |
 | Questionnaire novice | ✅ | — |
 | Mode avancé (ingrédients libres) | ✅ | — |
 | Alerte allergènes | ✅ | — |
-| Visualisation 2D temps réel (flacon) | ✅ | Rotation 360° |
+| Visualisation 2D temps réel (flacon / bouteille) | ✅ | Rotation 360° |
 | Partage communautaire | ✅ | — |
 | Forker une recette (login requis) | ✅ | — |
 | Likes | ✅ | Commentaires |
@@ -109,12 +111,25 @@ Barre de navigation inférieure à 4 onglets (MVP) :
 ### Bloc 1 — Configurateur de savon
 
 #### 1.1 Mode Novice (questionnaire guidé)
-- Étape 1 : type de peau (sèche, grasse, mixte, sensible, normale)
-- Étape 2 : problème ciblé (eczéma, acné, psoriasis, rides, aucun)
-- Étape 3 : préférence olfactive (boisé, floral, fruité, neutre)
-- Étape 4 : couleur principale (palette 8 couleurs → voir mapping colorants)
-- Étape 5 : forme (rectangle, ovale, cœur, étoile)
-- L'app génère automatiquement une recette adaptée depuis la base de données
+- Étape 1 : **format** (solide 🧼 / liquide 🧴)
+- Étape 2 : **zone du corps** (visage, corps, mains, cheveux)
+- Étape 3 : type de peau (sèche, grasse, mixte, sensible, normale)
+- Étape 4 : problème ciblé (eczéma, acné, psoriasis, rides, pellicules, aucun)
+- Étape 5 : préférence olfactive (boisé, floral, fruité, frais, neutre)
+- Étape 6 : couleur principale (palette 8 couleurs → voir mapping colorants)
+- Étape 7 : forme — si solide : (rectangle, ovale, cœur, étoile) / si liquide : automatiquement bouteille pompe
+- L'app génère automatiquement une recette adaptée depuis la base de données, filtrée par format et zone
+
+**Note zone du corps** : la zone influence le scoring des ingrédients :
+- **Visage** : privilégie les actifs doux (argile blanche, aloe vera), exclut les actifs trop abrasifs
+- **Corps** : recette équilibrée standard, tolérant les actifs plus puissants
+- **Mains** : privilégie les ingrédients hydratants et protecteurs (karité, glycérine)
+- **Cheveux** : privilégie les huiles légères (jojoba, ricin), exclut les beurres lourds ; ajoute des tensioactifs doux pour le liquide
+
+**Note format liquide** : la base de la recette change :
+- Remplacement des huiles saponifiées par une **base lavante douce** (tensioactif doux type coco glucoside)
+- Ajout possible d'un **épaississant** (gomme xanthane)
+- Les actifs, huiles essentielles et colorants restent les mêmes
 
 #### 1.2 Mode Avancé
 - Sélection libre des ingrédients par catégorie
@@ -129,16 +144,22 @@ Barre de navigation inférieure à 4 onglets (MVP) :
 
 ---
 
-### Bloc 2 — Visualisation temps réel (Flacon)
+### Bloc 2 — Visualisation temps réel
 
-**Concept UX** : après le questionnaire, l'utilisateur voit un **flacon transparent** (style fiole de laboratoire) rempli de couches colorées représentant visuellement la composition de son savon. Chaque couche = un ingrédient. La hauteur de la couche = sa proportion dans la recette.
+**Concept UX** : après le questionnaire, l'utilisateur voit un conteneur transparent rempli de couches colorées représentant visuellement la composition de son savon. Le conteneur change selon le format :
+- **Solide** → **fiole de laboratoire** (style flacon transparent)
+- **Liquide** → **bouteille pompe** (style distributeur de savon)
 
-**Approche technique** : rendu par **couches SVG empilées** (`react-native-svg`). Pas de WebGL ni 3D pour le MVP.
+Chaque couche = un ingrédient. La hauteur de la couche = sa proportion dans la recette.
+
+Un **badge zone** (icône visage / corps / main / cheveux) est affiché sur le conteneur pour rappeler l'usage.
+
+**Approche technique** : rendu par **couches SVG empilées** (`react-native-svg`). Deux composants SVG : `FlaconSolide` et `BouteilleLiquide`. Pas de WebGL ni 3D pour le MVP.
 
 **Fallback** : si un ingrédient n'a pas de couleur définie, une teinte grise neutre est utilisée.
 
 **Comportements :**
-- Le flacon se remplit progressivement à la fin du questionnaire (animation d'entrée)
+- Le conteneur se remplit progressivement à la fin du questionnaire (animation d'entrée)
 - Chaque couche est colorée selon le `color_hex` de l'ingrédient (voir base de données)
 - La hauteur de chaque couche est proportionnelle au pourcentage de l'ingrédient
 - Taper sur une couche → panneau latéral avec :
@@ -146,8 +167,8 @@ Barre de navigation inférieure à 4 onglets (MVP) :
   - Curseur pour modifier la quantité (%) avec contrainte min/max
   - Bouton "Changer cet ingrédient" → liste des alternatives de la même catégorie
 - La recette se recalcule automatiquement pour que le total reste à 100%
-- Section "Allergènes contenus" sous le flacon (allergènes de l'utilisateur surlignés en rouge)
-- Nom du savon personnalisable en haut du flacon
+- Section "Allergènes contenus" sous le conteneur (allergènes de l'utilisateur surlignés en rouge)
+- Nom du savon personnalisable en haut du conteneur
 - Bouton "Publier" → capture SVG + recette exportée vers le feed
 
 ---
@@ -177,7 +198,7 @@ Deux onglets :
 - **Tendances** : savons triés par likes sur les 7 derniers jours
 - **Récents** : savons publiés chronologiquement
 
-Chaque carte affiche : visuel du flacon, nom du savon, pseudo du créateur, nombre de likes, top 3 ingrédients en tags.
+Chaque carte affiche : visuel du conteneur (flacon ou bouteille), nom du savon, badges format + zone, pseudo du créateur, nombre de likes, top 3 ingrédients en tags.
 
 #### 4.2 Profil public
 - Photo de profil + pseudo + bio courte (140 caractères)
@@ -223,12 +244,14 @@ Actions sur chaque savon : Modifier, Publier/Dépublier, Commander, Supprimer.
 **Barre de recherche** : par nom de savon ou pseudo créateur.
 
 **Filtres cumulables** (colonnes indexées dans Supabase) :
+- Format (`format` : solide / liquide)
+- Zone du corps (`body_zone` : visage, corps, mains, cheveux)
 - Type de peau (`skin_type`)
 - Problème ciblé (`target_problem`)
 - Profil olfactif (`scent_profile`)
 - Ingrédient spécifique (recherche dans `ingredients` jsonb)
 
-**Raccourci** : taper un tag d'ingrédient sur une carte du feed applique directement le filtre.
+**Raccourci** : taper un tag (ingrédient, format, zone) sur une carte du feed applique directement le filtre.
 
 ---
 
@@ -240,18 +263,26 @@ Actions sur chaque savon : Modifier, Publier/Dépublier, Commander, Supprimer.
 | Sauvegarde des recettes | — |
 | Partage + fork | — |
 
-**Tailles disponibles :**
+**Tailles disponibles — savon solide :**
 
-| Taille | Poids | Prix | Visuel flacon |
+| Taille | Poids | Prix | Visuel |
 |---|---|---|---|
 | S — Mignon | 50g | 8€ | Petit flacon |
 | M — Standard | 100g | 12€ | Flacon moyen |
 | L — Généreux | 150g | 16€ | Grand flacon |
 
-Le visuel du flacon dans l'app s'adapte à la taille choisie.
+**Tailles disponibles — savon liquide :**
+
+| Taille | Volume | Prix | Visuel |
+|---|---|---|---|
+| S — Voyage | 100ml | 9€ | Petite bouteille pompe |
+| M — Standard | 250ml | 14€ | Bouteille pompe moyenne |
+| L — Familial | 500ml | 20€ | Grande bouteille pompe |
+
+Le visuel dans l'app s'adapte au format et à la taille choisie.
 
 **Flux de commande (démo mockée)** :
-1. Récapitulatif : visuel flacon + liste ingrédients + allergènes surlignés
+1. Récapitulatif : visuel (flacon ou bouteille) + badges format/zone + liste ingrédients + allergènes surlignés
 2. Choix taille (S / M / L) + quantité (1 à 4)
 3. Case "C'est un cadeau" → champ message cadeau (140 caractères)
 4. Formulaire adresse (prénom, nom, adresse, CP, ville) — sauvegardé si connecté
@@ -299,6 +330,8 @@ users
 
 soaps
   id, user_id, name, mode (novice|advanced),
+  format (solide|liquide),  -- NEW: format du savon
+  body_zone (visage|corps|mains|cheveux),  -- NEW: zone du corps
   ingredients (jsonb), color, shape,
   scent_profile,           -- queryable pour les filtres feed
   target_problem,          -- queryable pour les filtres feed
@@ -311,6 +344,8 @@ ingredients (seed data requis avant 27/03)
   id, name, inci_name, category,
   description, allergens[],
   good_for[], avoid_for[],
+  compatible_formats[],    -- NEW: ['solide','liquide'] ou ['solide'] etc.
+  compatible_zones[],      -- NEW: ['visage','corps','mains','cheveux']
   properties[], scent_profile,
   color_hex, default_pct, min_pct, max_pct
 
@@ -356,9 +391,9 @@ likes
 ## 9. Flux de démo (pitch day)
 
 1. **Accroche** : montrer le problème (peau sensible qui réagit à un savon du commerce)
-2. **Persona étudiant** : questionnaire novice → flacon généré → publication sur le feed
-3. **Persona peau sensible** : mode avancé → alerte allergène → recette sûre
-4. **Communauté** : feed → fork du savon d'une "idole" → flacon pré-rempli
-5. **Commande** : choix taille → message cadeau → paiement mocké → confirmation
+2. **Persona étudiant** : choisir liquide + cheveux → questionnaire novice → bouteille générée → publication
+3. **Persona peau sensible** : choisir solide + visage → mode avancé → alerte allergène → recette sûre
+4. **Communauté** : feed filtré par format/zone → fork du savon d'une "idole" → conteneur pré-rempli
+5. **Commande** : choix taille (g ou ml selon format) → message cadeau → paiement mocké → confirmation
 6. **Accessibilité** : montrer le mode sombre + compatibilité lecteur d'écran
 7. **Scalabilité** : cible 23-30 ans + Stripe réel en phase 2
