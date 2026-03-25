@@ -50,6 +50,7 @@ export function ModeAvance({ format, body_zone, onComplete }: Props) {
   const available = allIngredients.filter(ing => {
     if (selected.find(s => s.ingredient.id === ing.id)) return false
     if (ing.compatible_formats?.length && !ing.compatible_formats.includes(format)) return false
+    if (ing.compatible_zones?.length && !ing.compatible_zones.includes(body_zone)) return false
     return true
   })
 
