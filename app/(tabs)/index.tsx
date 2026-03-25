@@ -95,7 +95,7 @@ export default function FeedScreen() {
 
       {/* Filtres panel */}
       {showFiltres && (
-        <FiltresFeed filtres={filtres} onChange={f => { setFiltres(f); fetchSoaps() }} />
+        <FiltresFeed filtres={filtres} onChange={f => setFiltres(f)} />
       )}
 
       {/* Feed */}
