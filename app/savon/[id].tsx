@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { Flacon } from '@/components/flacon/Flacon'
+import { Toast } from '@/components/ui/Toast'
 import { useCommandeStore } from '@/store/useCommandeStore'
 import type { Soap } from '@/types'
 
@@ -13,6 +14,14 @@ export default function SavonDetailScreen() {
   const [soap, setSoap] = useState<Soap | null>(null)
   const [liked, setLiked] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [toastMessage, setToastMessage] = useState('')
+  const [toastVisible, setToastVisible] = useState(false)
+
+  const showToast = (message: string) => {
+    setToastMessage(message)
+    setToastVisible(false)
+    setTimeout(() => setToastVisible(true), 50)
+  }
   const { session, profile } = useAuthStore()
   const { setSoap: setCommandeSoap } = useCommandeStore()
   const router = useRouter()
@@ -44,11 +53,13 @@ export default function SavonDetailScreen() {
       await supabase.from('soaps').update({ likes_count: Math.max(0, soap.likes_count - 1) }).eq('id', id)
       setSoap(prev => prev ? { ...prev, likes_count: Math.max(0, prev.likes_count - 1) } : null)
       setLiked(false)
+      showToast('Cœur retiré')
     } else {
       await supabase.from('likes').insert({ user_id: session.user.id, soap_id: id })
       await supabase.from('soaps').update({ likes_count: soap.likes_count + 1 }).eq('id', id)
       setSoap(prev => prev ? { ...prev, likes_count: prev.likes_count + 1 } : null)
       setLiked(true)
+      showToast('❤️ Savon liké !')
     }
   }
 
@@ -70,6 +81,7 @@ export default function SavonDetailScreen() {
       is_public: false,
     }).select().single()
     await supabase.from('soaps').update({ fork_count: soap.fork_count + 1 }).eq('id', soap.id)
+    showToast('🔁 Recette copiée dans vos brouillons')
     if (data) router.push(`/savon/${data.id}`)
   }
 
@@ -86,6 +98,7 @@ export default function SavonDetailScreen() {
   const allergenes = detecterAllergenes(soap.ingredients, profile?.allergies ?? [])
 
   return (
+    <View style={styles.wrapper}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.name}>{soap.name}</Text>
       <Text style={styles.author}>par @{soap.profiles?.username ?? '...'}</Text>
@@ -147,10 +160,13 @@ export default function SavonDetailScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    <Toast message={toastMessage} visible={toastVisible} />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  wrapper: { flex: 1 },
   container: { flex: 1, backgroundColor: '#FAFAF8' },
   content: { padding: 16, paddingBottom: 40 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },

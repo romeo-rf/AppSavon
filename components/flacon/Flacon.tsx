@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Dimensions } from 'react-native'
+import { useState, useRef, useEffect } from 'react'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Dimensions, Animated } from 'react-native'
 import Svg, { ClipPath, Rect, Defs, G, Ellipse, Path } from 'react-native-svg'
 import ViewShot from 'react-native-view-shot'
 import { CoucheIngredient } from './CoucheIngredient'
@@ -32,7 +32,17 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, readon
   const [selected, setSelected] = useState<RecetteIngredient | null>(null)
   const [name, setName] = useState(soapName)
   const flaconRef = useRef<ViewShot>(null)
+  const fadeAnim = useRef(new Animated.Value(0)).current
   const { profile } = useAuthStore()
+
+  useEffect(() => {
+    fadeAnim.setValue(0)
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start()
+  }, [recette])
 
   const allergenResult = detecterAllergenes(recette.ingredients, profile?.allergies ?? [])
 
@@ -83,37 +93,39 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, readon
       <AlerteAllergene allergenes={allergenResult.allergenesDangereux} />
 
       {/* Visualisation SVG */}
-      <ViewShot ref={flaconRef} options={{ format: 'png', quality: 0.8 }}>
-        <Svg
-          width={CONTAINER_W}
-          height={CONTAINER_H}
-          accessibilityLabel={`Visualisation du savon ${isLiquide ? 'liquide' : 'solide'}. ${recette.ingredients.length} ingrédients.`}
-        >
-          <Defs>
-            <ClipPath id="container-clip">
-              {isLiquide ? (
-                // Pump bottle shape: narrower top, wider body
-                <Path d={`M ${CONTAINER_W * 0.35} 0 L ${CONTAINER_W * 0.65} 0 L ${CONTAINER_W * 0.65} ${CONTAINER_H * 0.15} L ${CONTAINER_W} ${CONTAINER_H * 0.25} L ${CONTAINER_W} ${CONTAINER_H} L 0 ${CONTAINER_H} L 0 ${CONTAINER_H * 0.25} L ${CONTAINER_W * 0.35} ${CONTAINER_H * 0.15} Z`} />
-              ) : (
-                // Flask/vial shape: rounded rectangle
-                <Rect x={0} y={0} width={CONTAINER_W} height={CONTAINER_H} rx={24} />
-              )}
-            </ClipPath>
-          </Defs>
-          <G clipPath="url(#container-clip)">
-            {couches.map(({ item, y, height }) => (
-              <CoucheIngredient
-                key={item.ingredient.id}
-                item={item}
-                y={y}
-                height={height}
-                width={CONTAINER_W}
-                onPress={() => !readonly && setSelected(item)}
-              />
-            ))}
-          </G>
-        </Svg>
-      </ViewShot>
+      <Animated.View style={{ opacity: fadeAnim }}>
+        <ViewShot ref={flaconRef} options={{ format: 'png', quality: 0.8 }}>
+          <Svg
+            width={CONTAINER_W}
+            height={CONTAINER_H}
+            accessibilityLabel={`Visualisation du savon ${isLiquide ? 'liquide' : 'solide'}. ${recette.ingredients.length} ingrédients.`}
+          >
+            <Defs>
+              <ClipPath id="container-clip">
+                {isLiquide ? (
+                  // Pump bottle shape: narrower top, wider body
+                  <Path d={`M ${CONTAINER_W * 0.35} 0 L ${CONTAINER_W * 0.65} 0 L ${CONTAINER_W * 0.65} ${CONTAINER_H * 0.15} L ${CONTAINER_W} ${CONTAINER_H * 0.25} L ${CONTAINER_W} ${CONTAINER_H} L 0 ${CONTAINER_H} L 0 ${CONTAINER_H * 0.25} L ${CONTAINER_W * 0.35} ${CONTAINER_H * 0.15} Z`} />
+                ) : (
+                  // Flask/vial shape: rounded rectangle
+                  <Rect x={0} y={0} width={CONTAINER_W} height={CONTAINER_H} rx={24} />
+                )}
+              </ClipPath>
+            </Defs>
+            <G clipPath="url(#container-clip)">
+              {couches.map(({ item, y, height }) => (
+                <CoucheIngredient
+                  key={item.ingredient.id}
+                  item={item}
+                  y={y}
+                  height={height}
+                  width={CONTAINER_W}
+                  onPress={() => !readonly && setSelected(item)}
+                />
+              ))}
+            </G>
+          </Svg>
+        </ViewShot>
+      </Animated.View>
 
       {/* Section allergènes */}
       {allergenResult.allergenesDansRecette.length > 0 && (
