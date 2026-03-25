@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { SavonCard } from '@/components/communaute/SavonCard'
 import { FiltresFeed } from '@/components/communaute/FiltresFeed'
+import { useColors } from '@/constants/colors'
 import type { Soap } from '@/types'
 
 type Tab = 'tendances' | 'recents'
@@ -11,6 +12,7 @@ type Tab = 'tendances' | 'recents'
 const EMPTY_FILTRES = { format: '', body_zone: '', scent_profile: '', target_problem: '' }
 
 export default function FeedScreen() {
+  const colors = useColors()
   const [tab, setTab] = useState<Tab>('tendances')
   const [search, setSearch] = useState('')
   const [filtres, setFiltres] = useState(EMPTY_FILTRES)
@@ -48,7 +50,7 @@ export default function FeedScreen() {
   const activeFilterCount = Object.values(filtres).filter(Boolean).length
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Communauté</Text>

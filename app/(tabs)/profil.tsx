@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
 import { useRouter, useFocusEffect } from 'expo-router'
+import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { ProfilHeader } from '@/components/communaute/ProfilHeader'
@@ -9,6 +10,7 @@ import type { Soap } from '@/types'
 type SoapTab = 'brouillons' | 'publies' | 'copies'
 
 export default function ProfilScreen() {
+  const colors = useColors()
   const { session, profile, signOut } = useAuthStore()
   const [tab, setTab] = useState<SoapTab>('brouillons')
   const [soaps, setSoaps] = useState<Soap[]>([])
@@ -67,7 +69,7 @@ export default function ProfilScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ProfilHeader profile={profile} soapCount={soaps.length} onSignOut={handleSignOut} />
 
       {/* Tabs */}

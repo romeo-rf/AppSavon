@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Switch, StyleSheet, ActivityIndicator, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useCommandeStore } from '@/store/useCommandeStore'
@@ -16,6 +17,7 @@ const STEP_LABELS = ['Savon', 'Taille', 'Cadeau', 'Adresse', 'Paiement']
 const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: '' }
 
 export default function CommanderScreen() {
+  const colors = useColors()
   const { session } = useAuthStore()
   const { soap, size, setSize, quantity, setQuantity, giftMessage, setGiftMessage, isGift, setIsGift, total, reset } = useCommandeStore()
   const [step, setStep] = useState<Step>(1)
@@ -74,7 +76,7 @@ export default function CommanderScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Stepper */}
       <View style={styles.stepper}>
         {STEP_LABELS.map((label, i) => (

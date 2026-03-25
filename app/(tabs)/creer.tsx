@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
 import { Questionnaire } from '@/components/configurateur/Questionnaire'
 import { ModeAvance } from '@/components/configurateur/ModeAvance'
@@ -13,6 +14,7 @@ import type { SoapFormat, BodyZone, RecetteIngredient } from '@/types'
 type Mode = 'choice' | 'questionnaire' | 'avance' | 'flacon'
 
 export default function CreerScreen() {
+  const colors = useColors()
   const [mode, setMode] = useState<Mode>('choice')
   const [configurateurMode, setConfigurateurMode] = useState<'novice' | 'avance'>('novice')
   const [selectedFormat, setSelectedFormat] = useState<SoapFormat>('solide')
@@ -66,7 +68,7 @@ export default function CreerScreen() {
 
   if (mode === 'choice') {
     return (
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
         <Text style={styles.title}>Créer mon savon</Text>
         <Text style={styles.subtitle}>Choisissez votre mode de création</Text>
         <TouchableOpacity style={styles.modeCard} onPress={() => { setConfigurateurMode('novice'); setMode('questionnaire') }} accessibilityRole="button">
@@ -97,7 +99,7 @@ export default function CreerScreen() {
 
   if (mode === 'flacon' && recette) {
     return (
-      <ScrollView style={styles.container}>
+      <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
         <Flacon
           recette={recette}
           soapName={soapName}
