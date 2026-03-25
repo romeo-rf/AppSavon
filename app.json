@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Mon Beau Savon",
+    "slug": "mon-beau-savon",
+    "scheme": "monbeausavon",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "experiments": { "typedRoutes": true },
+    "plugins": ["expo-router"]
+  }
+}
