@@ -27,6 +27,7 @@ export default function PublicationScreen() {
       color: recette.color,
       shape: recette.shape,
       scent_profile: recette.scent_profile,
+      skin_type: recette.skin_type,
       target_problem: recette.target_problem,
       image_url: imageUrl || null,
       is_public: isPublic,
