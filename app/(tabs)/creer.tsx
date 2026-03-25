@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { useRouter } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { Questionnaire } from '@/components/configurateur/Questionnaire'
 import { ModeAvance } from '@/components/configurateur/ModeAvance'
 import { Flacon } from '@/components/flacon/Flacon'
 import { useRecetteStore } from '@/store/useRecetteStore'
+import { useAuthStore } from '@/store/useAuthStore'
 import { generateRecette } from '@/lib/scoring'
 import type { SoapFormat, BodyZone, RecetteIngredient } from '@/types'
 
@@ -17,6 +19,25 @@ export default function CreerScreen() {
   const [selectedZone, setSelectedZone] = useState<BodyZone>('corps')
   const [soapName, setSoapName] = useState('')
   const { setRecette, recette } = useRecetteStore()
+  const router = useRouter()
+  const { session } = useAuthStore()
+
+  const handleCapture = async (uri: string) => {
+    if (!session) {
+      router.push('/auth/login')
+      return
+    }
+    // Upload to Supabase Storage
+    const blob = await fetch(uri).then(r => r.blob())
+    const filename = `soaps/${session.user.id}/${Date.now()}.png`
+    const { error } = await supabase.storage.from('soaps').upload(filename, blob, { contentType: 'image/png', upsert: false })
+    let imageUrl = ''
+    if (!error) {
+      const { data: { publicUrl } } = supabase.storage.from('soaps').getPublicUrl(filename)
+      imageUrl = publicUrl
+    }
+    router.push({ pathname: '/publication', params: { imageUrl, recette: JSON.stringify(recette) } })
+  }
 
   const handleQuestionnaireComplete = async (answers: any) => {
     const { data: ingredients } = await supabase.from('ingredients').select('*')
@@ -81,6 +102,7 @@ export default function CreerScreen() {
           recette={recette}
           soapName={soapName}
           onNameChange={setSoapName}
+          onCapture={handleCapture}
         />
         <TouchableOpacity style={styles.resetBtn} onPress={() => setMode('choice')} accessibilityRole="button">
           <Text style={styles.resetText}>↩ Recommencer</Text>
