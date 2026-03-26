@@ -83,13 +83,13 @@ Accessible depuis le feed (tap sur une carte) ou via `/savon/[id]`.
 
 #### Étape 3 — Type de peau *(conditionnel selon zone)*
 - Visage / Corps / Mains → Sèche / Grasse / Mixte / Sensible / Normale
-- Cheveux → Sec / Gras / Mixte / Sensible / Normal
+- Cheveux → Sec / Gras / Sensible / Fin / Épais / Frisés / Bouclés / Afro / Colorés / Lisses
 
 #### Étape 4 — Problème ciblé *(conditionnel selon zone)*
-- Visage → Acné / Rides / Taches / Sécheresse / Sensibilité / Aucun
+- Visage → Acné / Rides / Taches / Sécheresse / Sensibilité / Rougeurs / Excès de sébum / Pores dilatés / Points noirs / Teint terne / Cicatrices / Aucun
 - Corps → Sécheresse / Eczéma / Psoriasis / Aucun
 - Mains → Sécheresse / Irritations / Aucun
-- Cheveux → Pellicules / Chute / Cheveux gras / Cheveux secs / Aucun
+- Cheveux → Pellicules / Chute / Abîmés / Anti-jaunissement / Volume / Frisottis / Aucun
 
 #### Étape 5 — Texture *(solide ET liquide)*
 - Lisse
@@ -101,25 +101,21 @@ Accessible depuis le feed (tap sur une carte) ou via `/savon/[id]`.
 - Moussant
 - Très moussant
 
-#### Étape 7 — Parfum
-- Boisé / Floral / Frais / Fruité / Neutre
-
-#### Étape 8 — Couleur
-- Palette 8 couleurs (avec label texte sous chaque couleur)
-
-#### Étape 9 — Forme *(solide uniquement)*
+#### Étape 7 — Forme *(solide uniquement)*
 - Rectangle arrondi / Ovale / Rond / Cœur
 - Si liquide → bouteille pompe automatique, étape skippée
 
-#### Étape 10 — Ajustement du flacon
+#### Étape 8 — Flacon (génération + ajustement)
 - La recette est générée automatiquement à partir des réponses précédentes
+- **Couleur** : dérivée automatiquement de l'ingrédient dominant (le plus fort en %)
+- **Parfum** : déduit automatiquement du premier ingrédient avec un `scent_profile` non-null (ex : huile de mangue → fruité)
 - Le flacon est affiché rempli avec ses couches colorées
 - Tap sur une couche → options : remplacer / supprimer / voir infos ingrédient
 - Tap sur le flacon (zone libre) → bottom sheet pour ajouter un ingrédient
 - Les pourcentages se normalisent automatiquement à 100%
 - Alerte allergène si un ingrédient contient un allergène du profil utilisateur
 
-#### Étape 11 — Finalisation
+#### Étape 9 — Finalisation
 - Champ nom du savon (optionnel, défaut : "Mon savon")
 - **Commander** → savon ajouté au panier + navigation vers onglet Commander (Ma Sélection)
 - **Partager** → navigation vers l'écran Publication

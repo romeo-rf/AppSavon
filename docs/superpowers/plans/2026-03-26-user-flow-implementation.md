@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implémenter le flow utilisateur validé : wizard de création 11 étapes, panier Supabase multi-savons, profil restructuré (Mes savons / Enregistrés / Commandés), suppression des likes remplacés par les forks.
+**Goal:** Implémenter le flow utilisateur validé : wizard de création 9 étapes (parfum et couleur déduits automatiquement des ingrédients), panier Supabase multi-savons, profil restructuré (Mes savons / Enregistrés / Commandés), suppression des likes remplacés par les forks.
 
 **Architecture:** Chaque feature est une tâche indépendante dans l'ordre ci-dessous. Les types et la DB doivent être faits en premier car tout en dépend. Le wizard est le changement le plus impactant visuellement.
 
@@ -25,12 +25,11 @@
 | `components/configurateur/steps/StepProbleme.tsx` | Créer |
 | `components/configurateur/steps/StepTexture.tsx` | Créer |
 | `components/configurateur/steps/StepMousse.tsx` | Créer |
-| `components/configurateur/steps/StepParfum.tsx` | Créer |
-| `components/configurateur/steps/StepCouleur.tsx` | Créer |
 | `components/configurateur/steps/StepForme.tsx` | Créer |
 | `components/configurateur/WizardProgress.tsx` | Créer |
+| `lib/recette-utils.ts` | Créer — dérivation couleur + scent depuis ingrédients |
 | `components/configurateur/ChoixFlacon.tsx` | Supprimer (remplacé par steps) |
-| `app/(tabs)/creer.tsx` | Réécrire — wizard 11 étapes |
+| `app/(tabs)/creer.tsx` | Réécrire — wizard 9 étapes |
 | `app/(tabs)/commander.tsx` | Réécrire — panier multi-savons 3 étapes |
 | `components/commande/CartItem.tsx` | Créer — ligne savon dans le panier |
 | `app/(tabs)/profil.tsx` | Modifier — tabs Mes savons/Enregistrés/Commandés |
@@ -52,10 +51,12 @@
 
 ```typescript
 export type SkinType = 'seche' | 'grasse' | 'mixte' | 'sensible' | 'normale'
-export type SkinTypeCheveux = 'sec' | 'gras' | 'mixte' | 'sensible' | 'normal'
+export type SkinTypeCheveux = 'sec' | 'gras' | 'sensible' | 'fin' | 'epais' | 'frises' | 'boucles' | 'afro' | 'colores' | 'lisses'
 export type Problem =
   | 'eczema' | 'acne' | 'psoriasis' | 'rides' | 'pellicules' | 'aucun'
-  | 'taches' | 'secheresse' | 'sensibilite' | 'chute' | 'cheveux_gras' | 'cheveux_secs' | 'irritations'
+  | 'taches' | 'secheresse' | 'sensibilite' | 'rougeurs' | 'exces_sebum'
+  | 'pores_dilates' | 'points_noirs' | 'teint_terne' | 'cicatrices'
+  | 'chute' | 'abimes' | 'anti_jaunissement' | 'volume' | 'frisottis' | 'irritations'
 export type ScentProfile = 'boise' | 'floral' | 'fruite' | 'frais' | 'neutre'
 export type SoapShape = 'rectangle' | 'ovale' | 'coeur' | 'rond' | 'bouteille_pompe'
 export type SoapSize = 'S' | 'M' | 'L'
@@ -330,15 +331,13 @@ interface QuestionnaireAnswers {
   body_zone: BodyZone
   skin_type: string
   problem: string
-  scent: string
-  color: string
   shape: string
   texture: Texture
   mousse: Mousse
 }
 
 export function generateRecette(answers: QuestionnaireAnswers, allIngredients: Ingredient[]): Recette {
-  const { format, body_zone, skin_type, problem, scent, texture, mousse } = answers
+  const { format, body_zone, skin_type, problem, texture, mousse } = answers
 
   const scored = allIngredients.map(ing => {
     let score = 0
@@ -348,7 +347,6 @@ export function generateRecette(answers: QuestionnaireAnswers, allIngredients: I
     if (ing.good_for.includes(problem) && problem !== 'aucun') score += 3
     if (ing.avoid_for.includes(skin_type)) score -= 10
     if (ing.avoid_for.includes(problem) && problem !== 'aucun') score -= 10
-    if (ing.scent_profile === scent) score += 2
     // Texture : privilégier actifs exfoliants si demandé
     if (texture !== 'lisse' && ing.properties?.includes('exfoliant')) score += 2
     return { ingredient: ing, score }
@@ -364,13 +362,13 @@ export function generateRecette(answers: QuestionnaireAnswers, allIngredients: I
   const huiles = byCategory('huile_base', 2)
   const beurres = byCategory('beurre', 1)
   const actifs = byCategory('actif', 2)
-  const he = scent !== 'neutre' ? byCategory('huile_essentielle', 1) : []
+  const he = byCategory('huile_essentielle', 1)  // toujours incluse, parfum déduit
   const colorants = byCategory('colorant', 1)
 
   const selected = [...huiles, ...beurres, ...actifs, ...he, ...colorants]
 
   if (selected.length === 0) {
-    return generateRecette({ ...answers, problem: 'aucun', scent: 'neutre' }, allIngredients)
+    return generateRecette({ ...answers, problem: 'aucun' }, allIngredients)
   }
 
   const total = selected.reduce((sum, i) => sum + i.pct, 0)
@@ -383,14 +381,15 @@ export function generateRecette(answers: QuestionnaireAnswers, allIngredients: I
   const diff = Math.round((100 - currentTotal) * 10) / 10
   if (normalized.length > 0) normalized[0] = { ...normalized[0], pct: Math.round((normalized[0].pct + diff) * 10) / 10 }
 
+  // Couleur et parfum déduits des ingrédients (voir lib/recette-utils.ts)
   return {
     ingredients: normalized,
     format: answers.format,
     body_zone: answers.body_zone,
     skin_type: answers.skin_type as any,
     target_problem: answers.problem as any,
-    scent_profile: answers.scent as any,
-    color: answers.color,
+    scent_profile: 'neutre',  // sera recalculé via deriveScent() après génération
+    color: '#F5F0E8',         // sera recalculé via deriveColor() après génération
     shape: answers.shape as any,
     mode: 'novice',
     texture,
@@ -671,9 +670,14 @@ const OPTIONS_STANDARD: { value: SkinType; label: string; emoji: string }[] = [
 const OPTIONS_CHEVEUX: { value: SkinTypeCheveux; label: string; emoji: string }[] = [
   { value: 'sec', label: 'Sec', emoji: '🏜️' },
   { value: 'gras', label: 'Gras', emoji: '💧' },
-  { value: 'mixte', label: 'Mixte', emoji: '☯️' },
   { value: 'sensible', label: 'Sensible', emoji: '🌸' },
-  { value: 'normal', label: 'Normal', emoji: '✨' },
+  { value: 'fin', label: 'Fin', emoji: '🪶' },
+  { value: 'epais', label: 'Épais', emoji: '🦁' },
+  { value: 'frises', label: 'Frisés', emoji: '🌀' },
+  { value: 'boucles', label: 'Bouclés', emoji: '〰️' },
+  { value: 'afro', label: 'Afro', emoji: '✊' },
+  { value: 'colores', label: 'Colorés', emoji: '🎨' },
+  { value: 'lisses', label: 'Lisses', emoji: '➡️' },
 ]
 
 export function StepPeau({ zone, onSelect }: Props) {
@@ -874,111 +878,34 @@ const styles = StyleSheet.create({
 })
 ```
 
-- [ ] **Step 8: Créer StepParfum.tsx**
+- [ ] **Step 8: Créer lib/recette-utils.ts — dérivation couleur + scent**
 
 ```typescript
-// components/configurateur/steps/StepParfum.tsx
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { useColors } from '@/constants/colors'
-import type { ScentProfile } from '@/types'
+// lib/recette-utils.ts
+import type { RecetteIngredient, ScentProfile } from '@/types'
 
-interface Props { onSelect: (scent: ScentProfile) => void }
-
-const OPTIONS: { value: ScentProfile; label: string; emoji: string }[] = [
-  { value: 'neutre', label: 'Neutre', emoji: '🌫️' },
-  { value: 'floral', label: 'Floral', emoji: '🌹' },
-  { value: 'boise', label: 'Boisé', emoji: '🌲' },
-  { value: 'fruite', label: 'Fruité', emoji: '🍊' },
-  { value: 'frais', label: 'Frais', emoji: '🌿' },
-]
-
-export function StepParfum({ onSelect }: Props) {
-  const colors = useColors()
-  return (
-    <View style={styles.container}>
-      <Text style={[styles.question, { color: colors.text }]}>Quel parfum ?</Text>
-      <View style={styles.grid}>
-        {OPTIONS.map(opt => (
-          <TouchableOpacity
-            key={opt.value}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            onPress={() => onSelect(opt.value)}
-            accessibilityRole="button"
-            accessibilityLabel={opt.label}
-          >
-            <Text style={styles.emoji}>{opt.emoji}</Text>
-            <Text style={[styles.label, { color: colors.text }]}>{opt.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </View>
-  )
+/**
+ * Dérive la couleur dominante d'une recette à partir de l'ingrédient avec le plus fort %.
+ * Retourne un hex neutre si aucun ingrédient n'a de couleur.
+ */
+export function deriveColor(ingredients: RecetteIngredient[]): string {
+  if (ingredients.length === 0) return '#F5F0E8'
+  const dominant = ingredients.reduce((max, cur) => cur.pct > max.pct ? cur : max)
+  return dominant.ingredient.color_hex || '#F5F0E8'
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
-  question: { fontSize: 26, fontWeight: 'bold', marginBottom: 32, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: '47%', padding: 20, borderRadius: 16, borderWidth: 2, alignItems: 'center' },
-  emoji: { fontSize: 36, marginBottom: 8 },
-  label: { fontSize: 15, fontWeight: '600' },
-})
-```
-
-- [ ] **Step 9: Créer StepCouleur.tsx**
-
-```typescript
-// components/configurateur/steps/StepCouleur.tsx
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { useColors } from '@/constants/colors'
-
-interface Props { onSelect: (color: string) => void }
-
-const COLORS: { hex: string; label: string }[] = [
-  { hex: '#F5F0E8', label: 'Blanc naturel' },
-  { hex: '#F5C842', label: 'Jaune / Miel' },
-  { hex: '#E8854A', label: 'Orange' },
-  { hex: '#C0614A', label: 'Terracotta' },
-  { hex: '#E8A0A0', label: 'Rose' },
-  { hex: '#C080A0', label: 'Mauve' },
-  { hex: '#6B9E5E', label: 'Vert' },
-  { hex: '#2C2C2C', label: 'Noir' },
-]
-
-export function StepCouleur({ onSelect }: Props) {
-  const colors = useColors()
-  return (
-    <View style={styles.container}>
-      <Text style={[styles.question, { color: colors.text }]}>Quelle couleur ?</Text>
-      <View style={styles.grid}>
-        {COLORS.map(c => (
-          <TouchableOpacity
-            key={c.hex}
-            style={styles.item}
-            onPress={() => onSelect(c.hex)}
-            accessibilityRole="button"
-            accessibilityLabel={c.label}
-          >
-            <View style={[styles.swatch, { backgroundColor: c.hex, borderColor: colors.border }]} />
-            <Text style={[styles.label, { color: colors.textSecondary }]}>{c.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </View>
-  )
+/**
+ * Dérive le profil olfactif d'une recette depuis le premier ingrédient
+ * avec un scent_profile non-null (en général une huile essentielle).
+ * Retourne 'neutre' si aucun ingrédient n'a de parfum.
+ */
+export function deriveScent(ingredients: RecetteIngredient[]): ScentProfile {
+  const scented = ingredients.find(i => i.ingredient.scent_profile !== null)
+  return scented?.ingredient.scent_profile ?? 'neutre'
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
-  question: { fontSize: 26, fontWeight: 'bold', marginBottom: 32, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
-  item: { alignItems: 'center', width: '22%' },
-  swatch: { width: 56, height: 56, borderRadius: 28, borderWidth: 2, marginBottom: 6 },
-  label: { fontSize: 10, textAlign: 'center' },
-})
 ```
 
-- [ ] **Step 10: Créer StepForme.tsx**
+- [ ] **Step 9: Créer StepForme.tsx**
 
 ```typescript
 // components/configurateur/steps/StepForme.tsx
@@ -1030,11 +957,11 @@ const styles = StyleSheet.create({
 })
 ```
 
-- [ ] **Step 11: Commit tous les step components**
+- [ ] **Step 10: Commit tous les step components**
 
 ```bash
-git add components/configurateur/
-git commit -m "feat: wizard step components — Format, Zone, Peau, Probleme, Texture, Mousse, Parfum, Couleur, Forme + WizardProgress"
+git add components/configurateur/ lib/recette-utils.ts
+git commit -m "feat: wizard step components — Format, Zone, Peau, Probleme, Texture, Mousse, Forme + WizardProgress + recette-utils (derive color/scent)"
 ```
 
 ---
@@ -1066,14 +993,13 @@ import { StepPeau } from '@/components/configurateur/steps/StepPeau'
 import { StepProbleme } from '@/components/configurateur/steps/StepProbleme'
 import { StepTexture } from '@/components/configurateur/steps/StepTexture'
 import { StepMousse } from '@/components/configurateur/steps/StepMousse'
-import { StepParfum } from '@/components/configurateur/steps/StepParfum'
-import { StepCouleur } from '@/components/configurateur/steps/StepCouleur'
 import { StepForme } from '@/components/configurateur/steps/StepForme'
-import type { SoapFormat, SoapShape, BodyZone, SkinType, SkinTypeCheveux, Problem, ScentProfile, Texture, Mousse, Ingredient } from '@/types'
+import { deriveColor, deriveScent } from '@/lib/recette-utils'
+import type { SoapFormat, SoapShape, BodyZone, SkinType, SkinTypeCheveux, Problem, Texture, Mousse, Ingredient } from '@/types'
 
 type WizardStep =
   | 'format' | 'zone' | 'peau' | 'probleme'
-  | 'texture' | 'mousse' | 'parfum' | 'couleur'
+  | 'texture' | 'mousse'
   | 'forme' | 'flacon' | 'finalisation'
 
 const PHRASE: Record<WizardStep, string> = {
@@ -1083,8 +1009,6 @@ const PHRASE: Record<WizardStep, string> = {
   probleme: 'On cible tes besoins...',
   texture: 'On ajuste la texture...',
   mousse: 'On règle la mousse...',
-  parfum: 'On choisit le parfum...',
-  couleur: 'La couleur, c\'est toi !',
   forme: 'Presque prêt...',
   flacon: 'Ton savon est créé !',
   finalisation: 'Dernière étape...',
@@ -1131,12 +1055,12 @@ export default function CreerScreen() {
   }
 
   // Calcul dynamique du nombre total d'étapes (liquide = pas de forme)
-  const totalSteps = format === 'liquide' ? 10 : 11
+  const totalSteps = format === 'liquide' ? 8 : 9
   const stepIndex: Record<WizardStep, number> = {
     format: 1, zone: 2, peau: 3, probleme: 4,
-    texture: 5, mousse: 6, parfum: 7, couleur: 8,
-    forme: 9, flacon: format === 'liquide' ? 9 : 10,
-    finalisation: format === 'liquide' ? 10 : 11,
+    texture: 5, mousse: 6,
+    forme: 7, flacon: format === 'liquide' ? 7 : 8,
+    finalisation: format === 'liquide' ? 8 : 9,
   }
 
   const handleFormat = (f: SoapFormat) => {
@@ -1169,18 +1093,8 @@ export default function CreerScreen() {
 
   const handleMousse = (mousse: Mousse) => {
     setMousse(mousse)
-    goTo('parfum')
-  }
-
-  const handleParfum = (scent: ScentProfile) => {
-    if (recette) setRecette({ ...recette, scent_profile: scent })
-    goTo('couleur')
-  }
-
-  const handleCouleur = (color: string) => {
-    if (recette) setRecette({ ...recette, color })
     if (format === 'liquide') {
-      generateAndPour(color)
+      generateAndPour()
       goTo('flacon')
     } else {
       goTo('forme')
@@ -1189,25 +1103,31 @@ export default function CreerScreen() {
 
   const handleForme = (shape: SoapShape) => {
     if (recette) setRecette({ ...recette, shape })
-    generateAndPour(recette?.color ?? '#F5F0E8', shape)
+    generateAndPour(shape)
     goTo('flacon')
   }
 
-  const generateAndPour = (color: string, shape?: SoapShape) => {
+  const generateAndPour = (shape?: SoapShape) => {
     if (!recette || allIngredients.length === 0) return
     const answers = {
       format: recette.format,
       body_zone: recette.body_zone,
       skin_type: recette.skin_type,
       problem: recette.target_problem,
-      scent: recette.scent_profile,
-      color,
       shape: shape ?? recette.shape,
       texture: recette.texture,
       mousse: recette.mousse,
     }
     const generated = generateRecette(answers as any, allIngredients)
-    setRecette({ ...generated, color, shape: shape ?? recette.shape })
+    // Dériver couleur et parfum depuis les ingrédients générés
+    const derivedColor = deriveColor(generated.ingredients)
+    const derivedScent = deriveScent(generated.ingredients)
+    setRecette({
+      ...generated,
+      color: derivedColor,
+      scent_profile: derivedScent,
+      shape: shape ?? recette.shape,
+    })
     // Verser les ingrédients un par un
     timerIdsRef.current.forEach(clearTimeout)
     timerIdsRef.current = generated.ingredients.map((item, i) =>
@@ -1267,8 +1187,8 @@ export default function CreerScreen() {
   const handleBack = () => {
     const prev: Record<WizardStep, WizardStep | null> = {
       format: null, zone: 'format', peau: 'zone', probleme: 'peau',
-      texture: 'probleme', mousse: 'texture', parfum: 'mousse', couleur: 'parfum',
-      forme: 'couleur', flacon: format === 'liquide' ? 'couleur' : 'forme',
+      texture: 'probleme', mousse: 'texture',
+      forme: 'mousse', flacon: format === 'liquide' ? 'mousse' : 'forme',
       finalisation: 'flacon',
     }
     const p = prev[step]
@@ -1292,8 +1212,6 @@ export default function CreerScreen() {
         {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} />}
         {step === 'texture' && <StepTexture onSelect={handleTexture} />}
         {step === 'mousse' && <StepMousse onSelect={handleMousse} />}
-        {step === 'parfum' && <StepParfum onSelect={handleParfum} />}
-        {step === 'couleur' && <StepCouleur onSelect={handleCouleur} />}
         {step === 'forme' && <StepForme onSelect={handleForme} />}
 
         {(step === 'flacon' || step === 'finalisation') && recette && (
