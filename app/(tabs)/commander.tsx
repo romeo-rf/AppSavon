@@ -1,228 +1,220 @@
-import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Switch, StyleSheet, ActivityIndicator, Alert } from 'react-native'
+import { useEffect, useState } from 'react'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
-import { RecapSavon } from '@/components/commande/RecapSavon'
-import { ChoixTaille } from '@/components/commande/ChoixTaille'
+import { CartItem } from '@/components/commande/CartItem'
 import { FormulaireAdresse } from '@/components/commande/FormulaireAdresse'
-import type { SoapSize } from '@/types'
 
 type Step = 1 | 2 | 3
-
-const STEP_LABELS = ['Configurer', 'Adresse', 'Confirmation']
-
+const STEP_LABELS = ['Ma Sélection', 'Adresse', 'Paiement']
 const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: '' }
 
 export default function CommanderScreen() {
   const colors = useColors()
+  const router = useRouter()
   const { session } = useAuthStore()
-  const { items, updateItem, clearCart, total } = useCartStore()
-  // For single-item compat: use first cart item if available
-  const firstItem = items[0] ?? null
-  const soap = firstItem?.soap ?? null
-  const size: SoapSize = firstItem?.size ?? 'M'
-  const quantity: number = firstItem?.quantity ?? 1
-  const isGift: boolean = firstItem?.is_gift ?? false
-  const giftMessage: string = firstItem?.gift_message ?? ''
-  const setSize = (s: SoapSize) => { if (firstItem) updateItem(firstItem.id, { size: s }) }
-  const setQuantity = (q: number) => { if (firstItem) updateItem(firstItem.id, { quantity: q }) }
-  const setIsGift = (v: boolean) => { if (firstItem) updateItem(firstItem.id, { is_gift: v }) }
-  const setGiftMessage = (m: string) => { if (firstItem) updateItem(firstItem.id, { gift_message: m }) }
-  const reset = () => { if (session) clearCart(session.user.id) }
+  const { items, loading, fetchCart, clearCart, total } = useCartStore()
   const [step, setStep] = useState<Step>(1)
   const [address, setAddress] = useState(EMPTY_ADDRESS)
-  const [loading, setLoading] = useState(false)
-  const router = useRouter()
+  const [addModal, setAddModal] = useState(false)
+  const [paying, setPaying] = useState(false)
 
-  if (!session) {
-    return (
-      <View style={styles.noAuth}>
-        <Text style={styles.noAuthTitle}>Connexion requise</Text>
-        <Text style={styles.noAuthSub}>Vous devez être connecté pour commander.</Text>
-        <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/auth/login')} accessibilityRole="button">
-          <Text style={styles.loginBtnText}>Se connecter</Text>
-        </TouchableOpacity>
-      </View>
-    )
-  }
+  useEffect(() => {
+    if (session) fetchCart(session.user.id)
+  }, [session])
 
-  if (!soap) {
-    return (
-      <View style={styles.noAuth}>
-        <Text style={styles.noAuthTitle}>Aucun savon sélectionné</Text>
-        <Text style={styles.noAuthSub}>Créez ou choisissez un savon d'abord.</Text>
-        <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/(tabs)/creer')} accessibilityRole="button">
-          <Text style={styles.loginBtnText}>Créer un savon</Text>
-        </TouchableOpacity>
-      </View>
-    )
-  }
-
-  const canProceed = () => {
-    if (step === 1) return quantity >= 1
-    if (step === 2) return Object.values(address).every(v => v.trim().length > 0)
-    return true
+  const handleNextFromStep1 = () => {
+    if (items.length === 0) return
+    if (!session) { router.push('/auth/login'); return }
+    setStep(2)
   }
 
   const handlePay = async () => {
-    setLoading(true)
-    const { error } = await supabase.from('orders').insert({
-      user_id: session.user.id,
-      soap_id: soap.id,
-      size,
-      quantity,
-      gift_message: isGift && giftMessage.trim() ? giftMessage.trim() : null,
-      address,
-      status: 'confirmed',
-    })
-    setLoading(false)
-    if (error) {
-      Alert.alert('Erreur', 'Impossible de passer la commande. Réessayez.')
-      return
+    if (!session) return
+    setPaying(true)
+    for (const item of items) {
+      await supabase.from('orders').insert({
+        user_id: session.user.id,
+        soap_id: item.soap_id,
+        size: item.size,
+        quantity: item.quantity,
+        gift_message: item.is_gift && item.gift_message ? item.gift_message : null,
+        address,
+        status: 'confirmed',
+      })
     }
-    reset()
+    await clearCart(session.user.id)
+    setPaying(false)
     router.replace('/commande-success')
   }
 
+  const canGoToStep2 = items.length > 0
+  const canPay = Object.values(address).every(v => v.trim().length > 0)
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Stepper */}
-      <View style={styles.stepper}>
+      <View style={[styles.stepper, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         {STEP_LABELS.map((label, i) => (
           <View key={label} style={styles.stepItem}>
-            <View style={[styles.stepDot, step > i + 1 ? styles.stepDone : step === i + 1 ? styles.stepActive : styles.stepPending]}>
+            <View style={[
+              styles.stepDot,
+              step > i + 1 ? { backgroundColor: '#5A7A3A' }
+              : step === i + 1 ? { backgroundColor: colors.primary }
+              : { backgroundColor: colors.border }
+            ]}>
               <Text style={styles.stepDotText}>{step > i + 1 ? '✓' : i + 1}</Text>
             </View>
-            <Text style={[styles.stepLabel, step === i + 1 && styles.stepLabelActive]}>{label}</Text>
+            <Text style={[styles.stepLabel, step === i + 1 && { color: colors.primary, fontWeight: '600' }]}>{label}</Text>
           </View>
         ))}
       </View>
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentPad}>
         {step === 1 && (
-          <View>
-            <Text style={styles.stepTitle}>Votre commande</Text>
-            <RecapSavon soap={soap} />
-            <ChoixTaille size={size} onSelect={setSize} />
-            <Text style={styles.label}>Quantité</Text>
-            <View style={styles.qtyRow}>
-              <TouchableOpacity style={styles.qtyBtn} onPress={() => setQuantity(Math.max(1, quantity - 1))} accessibilityRole="button" accessibilityLabel="Diminuer la quantité">
-                <Text style={styles.qtyBtnText}>−</Text>
-              </TouchableOpacity>
-              <Text style={styles.qtyValue}>{quantity}</Text>
-              <TouchableOpacity style={styles.qtyBtn} onPress={() => setQuantity(Math.min(10, quantity + 1))} accessibilityRole="button" accessibilityLabel="Augmenter la quantité">
-                <Text style={styles.qtyBtnText}>+</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.total}>Total : {total()}€</Text>
-            <View style={styles.giftRow}>
-              <Text style={styles.giftLabel}>🎁 C'est un cadeau ?</Text>
-              <Switch value={isGift} onValueChange={setIsGift} trackColor={{ true: '#8B4513' }} accessibilityLabel="Cocher si c'est un cadeau" />
-            </View>
-            {isGift && (
-              <TextInput
-                style={styles.messageInput}
-                placeholder="Message cadeau (facultatif)..."
-                value={giftMessage}
-                onChangeText={setGiftMessage}
-                multiline
-                numberOfLines={3}
-                maxLength={200}
-                accessibilityLabel="Message cadeau"
-              />
-            )}
-          </View>
+          <>
+            <Text style={[styles.title, { color: colors.text }]}>Ma Sélection</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Gérez vos créations avant la commande.</Text>
+            {loading
+              ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+              : items.map(item => <CartItem key={item.id} item={item} />)
+            }
+            <TouchableOpacity
+              style={[styles.addBtn, { borderColor: colors.primary }]}
+              onPress={() => setAddModal(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Ajouter un nouveau savon"
+            >
+              <Text style={[styles.addBtnText, { color: colors.primary }]}>+ AJOUTER UN NOUVEAU SAVON</Text>
+            </TouchableOpacity>
+          </>
         )}
 
         {step === 2 && (
-          <FormulaireAdresse address={address} onChange={setAddress} />
+          <>
+            <Text style={[styles.title, { color: colors.text }]}>Adresse de livraison</Text>
+            <FormulaireAdresse address={address} onChange={setAddress} />
+          </>
         )}
 
         {step === 3 && (
-          <View>
-            <Text style={styles.stepTitle}>Récapitulatif</Text>
-            <RecapSavon soap={soap} />
-            <Text style={styles.recapLine}>📦 Taille : {size} · {quantity} savon{quantity > 1 ? 's' : ''}</Text>
-            {isGift && <Text style={styles.recapLine}>🎁 {giftMessage || 'Cadeau sans message'}</Text>}
-            <Text style={styles.recapLine}>🏠 {address.firstname} {address.lastname}, {address.street}, {address.zip} {address.city}</Text>
-            <Text style={styles.totalFinal}>Total : {total()}€</Text>
-            <Text style={styles.paymentNote}>💳 Paiement sécurisé (démo)</Text>
-          </View>
+          <>
+            <Text style={[styles.title, { color: colors.text }]}>Paiement</Text>
+            <Text style={[styles.totalFinal, { color: colors.primary }]}>Total : {total()}€</Text>
+            <Text style={[styles.payNote, { color: colors.textSecondary }]}>💳 Paiement sécurisé (démo)</Text>
+          </>
         )}
       </ScrollView>
 
-      {/* Navigation buttons */}
-      <View style={styles.navRow}>
-        {step > 1 && (
-          <TouchableOpacity style={styles.backBtn} onPress={() => setStep(prev => (prev - 1) as Step)} accessibilityRole="button">
-            <Text style={styles.backBtnText}>← Retour</Text>
-          </TouchableOpacity>
+      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+        {step === 1 && (
+          <>
+            <Text style={[styles.footerTotal, { color: colors.text }]}>
+              TOTAL ESTIMÉ{'\n'}<Text style={[styles.footerTotalAmount, { color: colors.text }]}>{total()},00€</Text>
+            </Text>
+            <TouchableOpacity
+              style={[styles.cta, !canGoToStep2 && styles.ctaDisabled, { backgroundColor: colors.primary }]}
+              disabled={!canGoToStep2}
+              onPress={handleNextFromStep1}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ctaText}>Valider ma commande →</Text>
+            </TouchableOpacity>
+          </>
         )}
-        {step < 3 ? (
-          <TouchableOpacity
-            style={[styles.nextBtn, !canProceed() && styles.nextBtnDisabled]}
-            disabled={!canProceed()}
-            onPress={() => setStep(prev => (prev + 1) as Step)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.nextBtnText}>Suivant →</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={[styles.payBtn, loading && styles.nextBtnDisabled]}
-            disabled={loading}
-            onPress={handlePay}
-            accessibilityRole="button"
-            accessibilityLabel="Confirmer la commande"
-          >
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.payBtnText}>✅ Confirmer la commande</Text>}
-          </TouchableOpacity>
+        {step === 2 && (
+          <View style={styles.navRow}>
+            <TouchableOpacity style={[styles.backBtn, { borderColor: colors.border }]} onPress={() => setStep(1)} accessibilityRole="button">
+              <Text style={[styles.backBtnText, { color: colors.text }]}>← Retour</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.cta, !canPay && styles.ctaDisabled, { backgroundColor: colors.primary }]}
+              disabled={!canPay}
+              onPress={() => setStep(3)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.ctaText}>Suivant →</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {step === 3 && (
+          <View style={styles.navRow}>
+            <TouchableOpacity style={[styles.backBtn, { borderColor: colors.border }]} onPress={() => setStep(2)} accessibilityRole="button">
+              <Text style={[styles.backBtnText, { color: colors.text }]}>← Retour</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.cta, paying && styles.ctaDisabled, { backgroundColor: '#2D7A3A' }]}
+              disabled={paying}
+              onPress={handlePay}
+              accessibilityRole="button"
+              accessibilityLabel="Confirmer la commande"
+            >
+              {paying ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Payer {total()}€ ✓</Text>}
+            </TouchableOpacity>
+          </View>
         )}
       </View>
+
+      <Modal visible={addModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Ajouter un savon</Text>
+            <TouchableOpacity
+              style={[styles.modalBtn, { backgroundColor: colors.primary }]}
+              onPress={() => { setAddModal(false); router.push('/(tabs)/creer') }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.modalBtnText}>🧼 Créer un nouveau savon</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalBtnSecondary, { borderColor: colors.primary }]}
+              onPress={() => { setAddModal(false); router.push('/(tabs)/profil') }}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.modalBtnSecondaryText, { color: colors.primary }]}>📂 Choisir parmi mes savons</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setAddModal(false)} accessibilityRole="button">
+              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>Annuler</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAFAF8' },
-  noAuth: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  noAuthTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 12 },
-  noAuthSub: { color: '#888', textAlign: 'center', marginBottom: 24 },
-  loginBtn: { backgroundColor: '#8B4513', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 32 },
-  loginBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  stepper: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 52, paddingBottom: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#E0D8D0' },
+  container: { flex: 1 },
+  stepper: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 52, paddingBottom: 16, borderBottomWidth: 1 },
   stepItem: { alignItems: 'center', flex: 1 },
   stepDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  stepActive: { backgroundColor: '#8B4513' },
-  stepDone: { backgroundColor: '#5A7A3A' },
-  stepPending: { backgroundColor: '#E0D8D0' },
   stepDotText: { color: '#fff', fontWeight: 'bold', fontSize: 12 },
   stepLabel: { fontSize: 10, color: '#888' },
-  stepLabelActive: { color: '#8B4513', fontWeight: '600' },
   content: { flex: 1 },
-  contentPadding: { padding: 24 },
-  stepTitle: { fontSize: 22, fontWeight: 'bold', marginBottom: 20 },
-  label: { fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 12 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 24, marginBottom: 16 },
-  qtyBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: '#E0D8D0', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  qtyBtnText: { fontSize: 22, color: '#8B4513' },
-  qtyValue: { fontSize: 22, fontWeight: 'bold', minWidth: 32, textAlign: 'center' },
-  total: { fontSize: 18, fontWeight: '600', color: '#8B4513' },
-  giftRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  giftLabel: { fontSize: 16 },
-  messageInput: { borderWidth: 1, borderColor: '#E0D8D0', borderRadius: 12, padding: 12, fontSize: 14, backgroundColor: '#fff', minHeight: 80, textAlignVertical: 'top' },
-  recapLine: { color: '#555', marginBottom: 8, fontSize: 14 },
-  totalFinal: { fontSize: 22, fontWeight: 'bold', color: '#8B4513', marginTop: 16 },
-  paymentNote: { color: '#888', fontSize: 13, marginTop: 8 },
-  navRow: { flexDirection: 'row', padding: 16, gap: 12, backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#E0D8D0' },
-  backBtn: { flex: 1, borderWidth: 1, borderColor: '#E0D8D0', borderRadius: 12, padding: 14, alignItems: 'center' },
-  backBtnText: { color: '#555', fontSize: 15 },
-  nextBtn: { flex: 2, backgroundColor: '#8B4513', borderRadius: 12, padding: 14, alignItems: 'center' },
-  nextBtnDisabled: { opacity: 0.4 },
-  nextBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  payBtn: { flex: 2, backgroundColor: '#2D7A3A', borderRadius: 12, padding: 14, alignItems: 'center' },
-  payBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  contentPad: { padding: 24 },
+  title: { fontSize: 26, fontWeight: 'bold', marginBottom: 4 },
+  subtitle: { fontSize: 14, marginBottom: 20 },
+  addBtn: { borderWidth: 2, borderRadius: 14, borderStyle: 'dashed', padding: 20, alignItems: 'center', marginTop: 8 },
+  addBtnText: { fontWeight: '700', fontSize: 13, letterSpacing: 0.5 },
+  totalFinal: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
+  payNote: { fontSize: 14, marginBottom: 24 },
+  footer: { padding: 16, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footerTotal: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+  footerTotalAmount: { fontSize: 22, fontWeight: 'bold' },
+  cta: { flex: 2, borderRadius: 14, padding: 16, alignItems: 'center' },
+  ctaDisabled: { opacity: 0.4 },
+  ctaText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  navRow: { flex: 1, flexDirection: 'row', gap: 12 },
+  backBtn: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 14, alignItems: 'center' },
+  backBtnText: { fontSize: 15 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, gap: 12 },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: 8, textAlign: 'center' },
+  modalBtn: { borderRadius: 14, padding: 16, alignItems: 'center' },
+  modalBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  modalBtnSecondary: { borderWidth: 2, borderRadius: 14, padding: 16, alignItems: 'center' },
+  modalBtnSecondaryText: { fontWeight: 'bold', fontSize: 16 },
+  modalCancel: { textAlign: 'center', padding: 12, fontSize: 15 },
 })
