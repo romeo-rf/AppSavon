@@ -9,7 +9,9 @@
       "Bash(git commit:*)",
       "Bash(npx jest:*)",
       "Bash(git -C \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon\" log --oneline -8)",
-      "Bash(git -C \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon\" status --short)"
+      "Bash(git -C \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon\" status --short)",
+      "Bash(ls:*)",
+      "Bash(ls \"C:/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon/app/\\(tabs\\)/\")"
     ]
   }
 }

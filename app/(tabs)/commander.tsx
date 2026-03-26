@@ -10,9 +10,9 @@ import { ChoixTaille } from '@/components/commande/ChoixTaille'
 import { FormulaireAdresse } from '@/components/commande/FormulaireAdresse'
 import type { SoapSize } from '@/types'
 
-type Step = 1 | 2 | 3 | 4 | 5
+type Step = 1 | 2 | 3
 
-const STEP_LABELS = ['Savon', 'Taille', 'Cadeau', 'Adresse', 'Paiement']
+const STEP_LABELS = ['Configurer', 'Adresse', 'Confirmation']
 
 const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: '' }
 
@@ -50,8 +50,8 @@ export default function CommanderScreen() {
   }
 
   const canProceed = () => {
-    if (step === 2) return quantity >= 1
-    if (step === 4) return Object.values(address).every(v => v.trim().length > 0)
+    if (step === 1) return quantity >= 1
+    if (step === 2) return Object.values(address).every(v => v.trim().length > 0)
     return true
   }
 
@@ -92,14 +92,8 @@ export default function CommanderScreen() {
       <ScrollView style={styles.content} contentContainerStyle={styles.contentPadding}>
         {step === 1 && (
           <View>
-            <Text style={styles.stepTitle}>Votre savon</Text>
+            <Text style={styles.stepTitle}>Votre commande</Text>
             <RecapSavon soap={soap} />
-          </View>
-        )}
-
-        {step === 2 && (
-          <View>
-            <Text style={styles.stepTitle}>Taille & quantité</Text>
             <ChoixTaille size={size} onSelect={setSize} />
             <Text style={styles.label}>Quantité</Text>
             <View style={styles.qtyRow}>
@@ -112,14 +106,8 @@ export default function CommanderScreen() {
               </TouchableOpacity>
             </View>
             <Text style={styles.total}>Total : {total()}€</Text>
-          </View>
-        )}
-
-        {step === 3 && (
-          <View>
-            <Text style={styles.stepTitle}>Cadeau</Text>
             <View style={styles.giftRow}>
-              <Text style={styles.giftLabel}>C'est un cadeau ?</Text>
+              <Text style={styles.giftLabel}>🎁 C'est un cadeau ?</Text>
               <Switch value={isGift} onValueChange={setIsGift} trackColor={{ true: '#8B4513' }} accessibilityLabel="Cocher si c'est un cadeau" />
             </View>
             {isGift && (
@@ -137,16 +125,16 @@ export default function CommanderScreen() {
           </View>
         )}
 
-        {step === 4 && (
+        {step === 2 && (
           <FormulaireAdresse address={address} onChange={setAddress} />
         )}
 
-        {step === 5 && (
+        {step === 3 && (
           <View>
             <Text style={styles.stepTitle}>Récapitulatif</Text>
             <RecapSavon soap={soap} />
-            <Text style={styles.recapLine}>📦 Taille : {size} ({quantity} savon{quantity > 1 ? 's' : ''})</Text>
-            {isGift && <Text style={styles.recapLine}>🎁 Cadeau : {giftMessage || 'Sans message'}</Text>}
+            <Text style={styles.recapLine}>📦 Taille : {size} · {quantity} savon{quantity > 1 ? 's' : ''}</Text>
+            {isGift && <Text style={styles.recapLine}>🎁 {giftMessage || 'Cadeau sans message'}</Text>}
             <Text style={styles.recapLine}>🏠 {address.firstname} {address.lastname}, {address.street}, {address.zip} {address.city}</Text>
             <Text style={styles.totalFinal}>Total : {total()}€</Text>
             <Text style={styles.paymentNote}>💳 Paiement sécurisé (démo)</Text>
@@ -161,7 +149,7 @@ export default function CommanderScreen() {
             <Text style={styles.backBtnText}>← Retour</Text>
           </TouchableOpacity>
         )}
-        {step < 5 ? (
+        {step < 3 ? (
           <TouchableOpacity
             style={[styles.nextBtn, !canProceed() && styles.nextBtnDisabled]}
             disabled={!canProceed()}

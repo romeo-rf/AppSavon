@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { useState } from 'react'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
@@ -9,7 +9,8 @@ import { Flacon } from '@/components/flacon/Flacon'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { generateRecette } from '@/lib/scoring'
-import type { SoapFormat, BodyZone, RecetteIngredient } from '@/types'
+import { useCommandeStore } from '@/store/useCommandeStore'
+import type { SoapFormat, BodyZone, RecetteIngredient, Soap } from '@/types'
 
 type Mode = 'choice' | 'questionnaire' | 'avance' | 'flacon'
 
@@ -21,8 +22,10 @@ export default function CreerScreen() {
   const [selectedZone, setSelectedZone] = useState<BodyZone>('corps')
   const [soapName, setSoapName] = useState('')
   const { setRecette, recette } = useRecetteStore()
+  const { setSoap } = useCommandeStore()
   const router = useRouter()
   const { session } = useAuthStore()
+  const [saving, setSaving] = useState(false)
 
   const handleCapture = async (uri: string) => {
     if (!session) {
@@ -39,6 +42,31 @@ export default function CreerScreen() {
       imageUrl = publicUrl
     }
     router.push({ pathname: '/publication', params: { imageUrl, recette: JSON.stringify(recette) } })
+  }
+
+  const handleCommander = async () => {
+    if (!session) { router.push('/auth/login'); return }
+    if (!recette) return
+    setSaving(true)
+    const name = soapName.trim() || 'Mon savon'
+    const { data, error } = await supabase.from('soaps').insert({
+      user_id: session.user.id,
+      name,
+      mode: recette.mode,
+      format: recette.format,
+      body_zone: recette.body_zone,
+      ingredients: recette.ingredients,
+      color: recette.color,
+      shape: recette.shape,
+      scent_profile: recette.scent_profile,
+      target_problem: recette.target_problem,
+      is_public: false,
+    }).select().single()
+    setSaving(false)
+    if (!error && data) {
+      setSoap(data as Soap)
+      router.push('/(tabs)/commander')
+    }
   }
 
   const handleQuestionnaireComplete = async (answers: any) => {
@@ -106,9 +134,14 @@ export default function CreerScreen() {
           onNameChange={setSoapName}
           onCapture={handleCapture}
         />
-        <TouchableOpacity style={styles.resetBtn} onPress={() => setMode('choice')} accessibilityRole="button">
-          <Text style={styles.resetText}>↩ Recommencer</Text>
-        </TouchableOpacity>
+        <View style={styles.actionBtns}>
+          <TouchableOpacity style={styles.commanderBtn} onPress={handleCommander} disabled={saving} accessibilityRole="button" accessibilityLabel="Commander ce savon">
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.commanderBtnText}>🛒 Commander</Text>}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.resetBtn} onPress={() => setMode('choice')} accessibilityRole="button">
+            <Text style={styles.resetText}>↩ Recommencer</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     )
   }
@@ -125,6 +158,9 @@ const styles = StyleSheet.create({
   modeEmoji: { fontSize: 36 },
   modeTitle: { fontSize: 18, fontWeight: 'bold' },
   modeDesc: { color: '#777', fontSize: 13, marginTop: 2 },
-  resetBtn: { margin: 24, alignItems: 'center' },
+  actionBtns: { paddingHorizontal: 24, paddingBottom: 40, gap: 12 },
+  commanderBtn: { backgroundColor: '#8B4513', borderRadius: 12, padding: 16, alignItems: 'center' },
+  commanderBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  resetBtn: { alignItems: 'center', padding: 12 },
   resetText: { color: '#8B4513', fontSize: 15 },
 })
