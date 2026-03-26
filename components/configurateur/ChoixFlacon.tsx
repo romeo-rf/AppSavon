@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { useColors } from '@/constants/colors'
 import type { SoapFormat, SoapShape } from '@/types'
 
 interface Props {
@@ -14,6 +15,7 @@ const SHAPE_OPTIONS_SOLIDE: { value: SoapShape; label: string }[] = [
 ]
 
 export function ChoixFlacon({ onComplete }: Props) {
+  const colors = useColors()
   const [format, setFormat] = useState<SoapFormat | null>(null)
   const [shape, setShape] = useState<SoapShape | null>(null)
 
@@ -29,24 +31,31 @@ export function ChoixFlacon({ onComplete }: Props) {
   const canStart = format !== null && shape !== null
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Créer mon savon</Text>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <Text style={[styles.title, { color: colors.text }]}>Créer mon savon</Text>
 
-      <Text style={styles.subtitle}>Choisis ton format</Text>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Choisis ton format</Text>
       <View style={styles.formatRow}>
         {(['solide', 'liquide'] as SoapFormat[]).map(f => (
           <TouchableOpacity
             key={f}
-            style={[styles.formatCard, format === f && styles.formatCardSelected]}
+            style={[
+              styles.formatCard,
+              {
+                backgroundColor: format === f ? colors.primaryLight : colors.surface,
+                borderColor: format === f ? colors.primary : colors.border,
+              },
+            ]}
             onPress={() => handleFormatSelect(f)}
-            accessibilityRole="button"
+            accessibilityRole="radio"
+            accessibilityState={{ selected: format === f }}
             accessibilityLabel={f === 'solide' ? 'Savon solide' : 'Savon liquide'}
           >
             <Text style={styles.formatEmoji}>{f === 'solide' ? '🧼' : '🧴'}</Text>
-            <Text style={[styles.formatLabel, format === f && styles.formatLabelSelected]}>
+            <Text style={[styles.formatLabel, { color: format === f ? colors.primary : colors.text }]}>
               {f === 'solide' ? 'Solide' : 'Liquide'}
             </Text>
-            <Text style={styles.formatDesc}>
+            <Text style={[styles.formatDesc, { color: colors.textTertiary }]}>
               {f === 'solide' ? 'Savon en barre traditionnel' : 'Gel lavant ou shampooing'}
             </Text>
           </TouchableOpacity>
@@ -55,17 +64,24 @@ export function ChoixFlacon({ onComplete }: Props) {
 
       {format === 'solide' && (
         <>
-          <Text style={styles.subtitle}>Choisis la forme</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Choisis la forme</Text>
           <View style={styles.shapeRow}>
             {SHAPE_OPTIONS_SOLIDE.map(opt => (
               <TouchableOpacity
                 key={opt.value}
-                style={[styles.shapeChip, shape === opt.value && styles.shapeChipSelected]}
+                style={[
+                  styles.shapeChip,
+                  {
+                    backgroundColor: shape === opt.value ? colors.primary : colors.accent,
+                    borderColor: shape === opt.value ? colors.primary : colors.border,
+                  },
+                ]}
                 onPress={() => setShape(opt.value)}
-                accessibilityRole="button"
+                accessibilityRole="radio"
+                accessibilityState={{ selected: shape === opt.value }}
                 accessibilityLabel={opt.label}
               >
-                <Text style={[styles.shapeLabel, shape === opt.value && styles.shapeLabelSelected]}>
+                <Text style={[styles.shapeLabel, { color: shape === opt.value ? colors.surface : colors.text }]}>
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -76,12 +92,12 @@ export function ChoixFlacon({ onComplete }: Props) {
 
       {canStart && (
         <TouchableOpacity
-          style={styles.startBtn}
+          style={[styles.startBtn, { backgroundColor: colors.primary }]}
           onPress={() => onComplete(format!, shape!)}
           accessibilityRole="button"
           accessibilityLabel="Créer mon savon"
         >
-          <Text style={styles.startBtnText}>Créer mon savon →</Text>
+          <Text style={[styles.startBtnText, { color: colors.surface }]}>Créer mon savon →</Text>
         </TouchableOpacity>
       )}
     </ScrollView>
@@ -89,31 +105,27 @@ export function ChoixFlacon({ onComplete }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAFAF8' },
+  container: { flex: 1 },
   content: { padding: 24, paddingTop: 48, paddingBottom: 40 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#1A1A1A', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#555', marginBottom: 16, marginTop: 24 },
+  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 8 },
+  subtitle: { fontSize: 16, marginBottom: 16, marginTop: 24 },
   formatRow: { flexDirection: 'row', gap: 12 },
   formatCard: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 20,
-    borderWidth: 2, borderColor: '#E0D8D0', alignItems: 'center',
+    flex: 1, borderRadius: 16, padding: 20,
+    borderWidth: 2, alignItems: 'center',
   },
-  formatCardSelected: { borderColor: '#8B4513', backgroundColor: '#FDF5EC' },
   formatEmoji: { fontSize: 36, marginBottom: 8 },
-  formatLabel: { fontSize: 16, fontWeight: 'bold', color: '#1A1A1A' },
-  formatLabelSelected: { color: '#8B4513' },
-  formatDesc: { fontSize: 12, color: '#777', textAlign: 'center', marginTop: 4 },
+  formatLabel: { fontSize: 16, fontWeight: 'bold' },
+  formatDesc: { fontSize: 12, textAlign: 'center', marginTop: 4 },
   shapeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   shapeChip: {
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20,
-    backgroundColor: '#F5F0E8', borderWidth: 1, borderColor: '#E0D8D0',
+    borderWidth: 1,
   },
-  shapeChipSelected: { backgroundColor: '#8B4513', borderColor: '#8B4513' },
-  shapeLabel: { fontSize: 15, color: '#1A1A1A' },
-  shapeLabelSelected: { color: '#fff', fontWeight: 'bold' },
+  shapeLabel: { fontSize: 15 },
   startBtn: {
-    backgroundColor: '#8B4513', borderRadius: 12, padding: 16,
+    borderRadius: 12, padding: 16,
     alignItems: 'center', marginTop: 32,
   },
-  startBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  startBtnText: { fontWeight: 'bold', fontSize: 16 },
 })
