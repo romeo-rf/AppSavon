@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { ChoixFlacon } from '@/components/configurateur/ChoixFlacon'
 import { BottomSheetIngredients } from '@/components/configurateur/BottomSheetIngredients'
 import { Flacon } from '@/components/flacon/Flacon'
+import { Toast } from '@/components/ui/Toast'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useCommandeStore } from '@/store/useCommandeStore'
@@ -23,6 +24,8 @@ export default function CreerScreen() {
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [soapName, setSoapName] = useState('')
   const [saving, setSaving] = useState(false)
+  const [toastVisible, setToastVisible] = useState(false)
+  const [toastMessage, setToastMessage] = useState('')
 
   const handleChoixFlaconComplete = (format: SoapFormat, shape: SoapShape) => {
     initRecette(format, shape)
@@ -31,15 +34,21 @@ export default function CreerScreen() {
 
   const handleCapture = async (uri: string) => {
     if (!session) { router.push('/auth/login'); return }
-    const blob = await fetch(uri).then(r => r.blob())
-    const filename = `soaps/${session.user.id}/${Date.now()}.png`
-    const { error } = await supabase.storage.from('soaps').upload(filename, blob, { contentType: 'image/png', upsert: false })
-    let imageUrl = ''
-    if (!error) {
-      const { data: { publicUrl } } = supabase.storage.from('soaps').getPublicUrl(filename)
-      imageUrl = publicUrl
+    try {
+      const blob = await fetch(uri).then(r => r.blob())
+      const filename = `soaps/${session.user.id}/${Date.now()}.png`
+      const { error } = await supabase.storage.from('soaps').upload(filename, blob, { contentType: 'image/png', upsert: false })
+      let imageUrl = ''
+      if (!error) {
+        const { data: { publicUrl } } = supabase.storage.from('soaps').getPublicUrl(filename)
+        imageUrl = publicUrl
+      }
+      router.push({ pathname: '/publication', params: { imageUrl, recette: JSON.stringify(recette) } })
+    } catch (e) {
+      console.error('Capture upload failed', e)
+      setToastMessage('Erreur lors de la sauvegarde de la photo')
+      setToastVisible(true)
     }
-    router.push({ pathname: '/publication', params: { imageUrl, recette: JSON.stringify(recette) } })
   }
 
   const handleCommander = async () => {
@@ -64,6 +73,9 @@ export default function CreerScreen() {
     if (!error && data) {
       setSoap(data as Soap)
       router.push('/(tabs)/commander')
+    } else {
+      setToastMessage('Erreur lors de la sauvegarde du savon')
+      setToastVisible(true)
     }
   }
 
@@ -93,7 +105,7 @@ export default function CreerScreen() {
           {hasIngredients && (
             <TouchableOpacity
               style={styles.nextBtn}
-              onPress={() => setStep('finalisation')}
+              onPress={() => { setBottomSheetVisible(false); setStep('finalisation') }}
               accessibilityRole="button"
               accessibilityLabel="Mon savon est prêt"
             >
@@ -109,6 +121,7 @@ export default function CreerScreen() {
           format={recette.format}
           onClose={() => setBottomSheetVisible(false)}
         />
+        <Toast message={toastMessage} visible={toastVisible} />
       </View>
     )
   }
@@ -136,7 +149,7 @@ export default function CreerScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.retourBtn}
-              onPress={() => setStep('remplissage')}
+              onPress={() => { setBottomSheetVisible(false); setStep('remplissage') }}
               accessibilityRole="button"
             >
               <Text style={styles.retourText}>← Modifier le flacon</Text>
@@ -151,6 +164,7 @@ export default function CreerScreen() {
           format={recette.format}
           onClose={() => setBottomSheetVisible(false)}
         />
+        <Toast message={toastMessage} visible={toastVisible} />
       </View>
     )
   }
