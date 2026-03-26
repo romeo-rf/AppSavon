@@ -54,22 +54,28 @@ export function BottomSheetIngredients({ visible, format, onClose }: Props) {
   const [showSuggest, setShowSuggest] = useState(false)
   const [miniAnswers, setMiniAnswers] = useState<MiniAnswers>({ body_zone: null, problem: null, scent: null })
   const [miniStep, setMiniStep] = useState<'body_zone' | 'problem' | 'scent' | null>(null)
-  const { addIngredient, setRecette, recette } = useRecetteStore()
+  const { addIngredient, setRecette } = useRecetteStore()
+  const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
   useEffect(() => {
-    Animated.timing(slideAnim, {
+    const anim = Animated.timing(slideAnim, {
       toValue: visible ? 0 : PANEL_HEIGHT,
       duration: 300,
       useNativeDriver: true,
-    }).start()
+    })
+    anim.start()
+    return () => anim.stop()
   }, [visible])
 
   useEffect(() => {
-    if (visible && allIngredients.length === 0) {
-      supabase.from('ingredients').select('*').then(({ data }) => {
-        if (data) setAllIngredients(data as Ingredient[])
-      })
-    }
+    if (!visible || allIngredients.length > 0) return
+    let isMounted = true
+    supabase.from('ingredients').select('*').then(({ data, error }) => {
+      if (!isMounted) return
+      if (error) { console.error('Failed to load ingredients:', error); return }
+      if (data) setAllIngredients(data as Ingredient[])
+    })
+    return () => { isMounted = false }
   }, [visible])
 
   const handleSuggestStart = () => {
@@ -78,7 +84,11 @@ export function BottomSheetIngredients({ visible, format, onClose }: Props) {
     setMiniAnswers({ body_zone: null, problem: null, scent: null })
   }
 
-  const handleMiniAnswer = async (field: keyof MiniAnswers, value: string) => {
+  useEffect(() => {
+    return () => { timerIdsRef.current.forEach(clearTimeout) }
+  }, [])
+
+  const handleMiniAnswer = (field: keyof MiniAnswers, value: string) => {
     const updated = { ...miniAnswers, [field]: value }
     setMiniAnswers(updated)
 
@@ -86,29 +96,32 @@ export function BottomSheetIngredients({ visible, format, onClose }: Props) {
     if (field === 'problem') { setMiniStep('scent'); return }
 
     // scent answered — generate and pour
-    if (field === 'scent' && recette) {
+    if (field === 'scent') {
+      const currentRecette = useRecetteStore.getState().recette
+      if (!currentRecette) return
       const answers = {
-        format: recette.format,
+        format: currentRecette.format,
         body_zone: updated.body_zone ?? 'corps',
-        skin_type: recette.skin_type,
+        skin_type: currentRecette.skin_type,
         problem: updated.problem ?? 'aucun',
         scent: value,
-        color: recette.color,
-        shape: recette.shape as string,
+        color: currentRecette.color,
+        shape: currentRecette.shape as string,
       }
       const generated = generateRecette(answers as any, allIngredients)
       // Update meta fields on recette
       setRecette({
-        ...recette,
+        ...currentRecette,
         body_zone: updated.body_zone ?? 'corps',
         target_problem: (updated.problem ?? 'aucun') as any,
         scent_profile: value as any,
-        ingredients: recette.ingredients,
+        ingredients: currentRecette.ingredients,
       })
       // Pour ingredients one by one with stagger
-      generated.ingredients.forEach((item, i) => {
+      timerIdsRef.current.forEach(clearTimeout)
+      timerIdsRef.current = generated.ingredients.map((item, i) =>
         setTimeout(() => addIngredient(item), i * 150)
-      })
+      )
       setShowSuggest(false)
       setMiniStep(null)
       onClose()
