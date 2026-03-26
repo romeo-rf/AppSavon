@@ -1,10 +1,10 @@
 import { create } from 'zustand'
-import type { Recette, RecetteIngredient, SoapFormat, SoapShape } from '@/types'
+import type { Recette, RecetteIngredient, SoapFormat, SoapShape, SoapMode } from '@/types'
 
 interface RecetteState {
   recette: Recette | null
   setRecette: (recette: Recette) => void
-  initRecette: (format: SoapFormat, shape: SoapShape) => void
+  initRecette: (format: SoapFormat, shape: SoapShape, mode?: SoapMode) => void
   addIngredient: (item: RecetteIngredient) => void
   removeIngredient: (ingredientId: string) => void
   updateIngredientPct: (ingredientId: string, pct: number) => void
@@ -15,14 +15,13 @@ interface RecetteState {
 function normalize(ingredients: RecetteIngredient[]): RecetteIngredient[] {
   if (ingredients.length === 0) return []
   const total = ingredients.reduce((sum, i) => sum + i.pct, 0)
-  const normalized = ingredients.map(i => ({
+  const mapped = ingredients.map(i => ({
     ...i,
     pct: Math.round((i.pct / total) * 100 * 10) / 10,
   }))
-  const currentTotal = normalized.reduce((sum, i) => sum + i.pct, 0)
+  const currentTotal = mapped.reduce((sum, i) => sum + i.pct, 0)
   const diff = Math.round((100 - currentTotal) * 10) / 10
-  normalized[0] = { ...normalized[0], pct: Math.round((normalized[0].pct + diff) * 10) / 10 }
-  return normalized
+  return mapped.map((i, idx) => idx === 0 ? { ...i, pct: Math.round((i.pct + diff) * 10) / 10 } : i)
 }
 
 export const useRecetteStore = create<RecetteState>((set, get) => ({
@@ -30,7 +29,7 @@ export const useRecetteStore = create<RecetteState>((set, get) => ({
 
   setRecette: (recette) => set({ recette }),
 
-  initRecette: (format, shape) => set({
+  initRecette: (format, shape, mode = 'novice') => set({
     recette: {
       ingredients: [],
       format,
@@ -40,7 +39,7 @@ export const useRecetteStore = create<RecetteState>((set, get) => ({
       scent_profile: 'neutre',
       color: '#F5F0E8',
       shape,
-      mode: 'novice',
+      mode,
     },
   }),
 
