@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useCommandeStore } from '@/store/useCommandeStore'
+import { useCartStore } from '@/store/useCartStore'
 import { RecapSavon } from '@/components/commande/RecapSavon'
 import { ChoixTaille } from '@/components/commande/ChoixTaille'
 import { FormulaireAdresse } from '@/components/commande/FormulaireAdresse'
@@ -19,7 +19,19 @@ const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: 
 export default function CommanderScreen() {
   const colors = useColors()
   const { session } = useAuthStore()
-  const { soap, size, setSize, quantity, setQuantity, giftMessage, setGiftMessage, isGift, setIsGift, total, reset } = useCommandeStore()
+  const { items, updateItem, clearCart, total } = useCartStore()
+  // For single-item compat: use first cart item if available
+  const firstItem = items[0] ?? null
+  const soap = firstItem?.soap ?? null
+  const size: SoapSize = firstItem?.size ?? 'M'
+  const quantity: number = firstItem?.quantity ?? 1
+  const isGift: boolean = firstItem?.is_gift ?? false
+  const giftMessage: string = firstItem?.gift_message ?? ''
+  const setSize = (s: SoapSize) => { if (firstItem) updateItem(firstItem.id, { size: s }) }
+  const setQuantity = (q: number) => { if (firstItem) updateItem(firstItem.id, { quantity: q }) }
+  const setIsGift = (v: boolean) => { if (firstItem) updateItem(firstItem.id, { is_gift: v }) }
+  const setGiftMessage = (m: string) => { if (firstItem) updateItem(firstItem.id, { gift_message: m }) }
+  const reset = () => { if (session) clearCart(session.user.id) }
   const [step, setStep] = useState<Step>(1)
   const [address, setAddress] = useState(EMPTY_ADDRESS)
   const [loading, setLoading] = useState(false)

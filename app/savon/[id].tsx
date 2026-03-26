@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
-import { useCommandeStore } from '@/store/useCommandeStore'
+import { useCartStore } from '@/store/useCartStore'
 import type { Soap } from '@/types'
 
 export default function SavonDetailScreen() {
@@ -23,7 +23,7 @@ export default function SavonDetailScreen() {
     setTimeout(() => setToastVisible(true), 50)
   }
   const { session, profile } = useAuthStore()
-  const { setSoap: setCommandeSoap } = useCommandeStore()
+  const { addItem } = useCartStore()
   const router = useRouter()
 
   useEffect(() => {
@@ -81,10 +81,10 @@ export default function SavonDetailScreen() {
     if (data) router.push(`/savon/${data.id}`)
   }
 
-  const handleCommander = () => {
+  const handleCommander = async () => {
     if (!soap) return
     if (!session) { router.push('/auth/login'); return }
-    setCommandeSoap(soap)
+    await addItem(session.user.id, soap)
     router.push('/(tabs)/commander')
   }
 

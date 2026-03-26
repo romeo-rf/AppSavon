@@ -9,7 +9,7 @@ import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useCommandeStore } from '@/store/useCommandeStore'
+import { useCartStore } from '@/store/useCartStore'
 import type { SoapFormat, SoapShape, Soap } from '@/types'
 
 type Step = 'forme' | 'remplissage' | 'finalisation'
@@ -19,7 +19,7 @@ export default function CreerScreen() {
   const router = useRouter()
   const { session } = useAuthStore()
   const { recette, initRecette, reset } = useRecetteStore()
-  const { setSoap } = useCommandeStore()
+  const { addItem } = useCartStore()
   const [step, setStep] = useState<Step>('forme')
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [soapName, setSoapName] = useState('')
@@ -71,7 +71,7 @@ export default function CreerScreen() {
     }).select().single()
     setSaving(false)
     if (!error && data) {
-      setSoap(data as Soap)
+      await addItem(session.user.id, data as Soap)
       router.push('/(tabs)/commander')
     } else {
       setToastMessage('Erreur lors de la sauvegarde du savon')
