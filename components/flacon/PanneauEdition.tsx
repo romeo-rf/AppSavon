@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import Slider from '@react-native-community/slider'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import type { RecetteIngredient, Recette } from '@/types'
@@ -7,9 +7,10 @@ interface Props {
   item: RecetteIngredient
   recette: Recette
   onClose: () => void
+  onRemove?: () => void
 }
 
-export function PanneauEdition({ item, recette, onClose }: Props) {
+export function PanneauEdition({ item, recette, onClose, onRemove }: Props) {
   const { updateIngredientPct } = useRecetteStore()
   const { ingredient, pct } = item
 
@@ -44,6 +45,16 @@ export function PanneauEdition({ item, recette, onClose }: Props) {
           <Text style={styles.allergenList}>{ingredient.allergens.join(', ')}</Text>
         </View>
       )}
+      {onRemove && (
+        <TouchableOpacity
+          style={styles.removeBtn}
+          onPress={() => { onRemove(); onClose() }}
+          accessibilityRole="button"
+          accessibilityLabel={`Retirer ${ingredient.name}`}
+        >
+          <Text style={styles.removeBtnText}>🗑 Retirer cet ingrédient</Text>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }
@@ -61,4 +72,6 @@ const styles = StyleSheet.create({
   allergenBox: { backgroundColor: '#FFF3CD', borderRadius: 8, padding: 10, marginTop: 12 },
   allergenTitle: { fontWeight: '600', marginBottom: 4 },
   allergenList: { color: '#555', fontSize: 13 },
+  removeBtn: { marginTop: 16, borderWidth: 1, borderColor: '#C0392B', borderRadius: 10, padding: 12, alignItems: 'center' },
+  removeBtnText: { color: '#C0392B', fontWeight: '600', fontSize: 14 },
 })
