@@ -41,7 +41,9 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
 
   useEffect(() => {
     fadeAnim.setValue(0)
-    Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start()
+    const anim = Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true })
+    anim.start()
+    return () => anim.stop()
   }, [recette])
 
   useEffect(() => {
@@ -111,7 +113,10 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
         onPress={!readonly ? onPress : undefined}
         activeOpacity={readonly ? 1 : 0.85}
         accessibilityRole={readonly ? undefined : 'button'}
-        accessibilityLabel={isEmpty ? 'Flacon vide, appuie pour ajouter des ingrédients' : 'Flacon, appuie pour ajouter des ingrédients'}
+        accessibilityLabel={isEmpty
+          ? 'Flacon vide, appuie pour ajouter des ingrédients'
+          : `Flacon avec ${recette.ingredients.length} ingrédient${recette.ingredients.length > 1 ? 's' : ''}`
+        }
       >
         <Animated.View style={{ opacity: isEmpty ? pulseAnim : fadeAnim }}>
           <ViewShot ref={flaconRef} options={{ format: 'png', quality: 0.8 }}>
