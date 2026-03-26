@@ -11,7 +11,7 @@ const SHAPE_OPTIONS_SOLIDE: { value: SoapShape; label: string }[] = [
   { value: 'rectangle', label: '▬ Rectangle' },
   { value: 'ovale', label: '⬭ Ovale' },
   { value: 'coeur', label: '❤️ Cœur' },
-  { value: 'etoile', label: '⭐ Étoile' },
+  { value: 'rond', label: '⭕ Rond' },
 ]
 
 export function ChoixFlacon({ onComplete }: Props) {

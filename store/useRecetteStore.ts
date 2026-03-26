@@ -40,6 +40,8 @@ export const useRecetteStore = create<RecetteState>((set, get) => ({
       color: '#F5F0E8',
       shape,
       mode,
+      texture: 'lisse' as const,
+      mousse: 'moussant' as const,
     },
   }),
 

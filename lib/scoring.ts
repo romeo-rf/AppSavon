@@ -68,5 +68,7 @@ export function generateRecette(answers: QuestionnaireAnswers, allIngredients: I
     color: answers.color,
     shape: answers.shape as any,
     mode: 'novice',
+    texture: 'lisse' as const,
+    mousse: 'moussant' as const,
   }
 }

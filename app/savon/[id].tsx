@@ -50,14 +50,10 @@ export default function SavonDetailScreen() {
     if (!soap) return
     if (liked) {
       await supabase.from('likes').delete().eq('soap_id', id).eq('user_id', session.user.id)
-      await supabase.from('soaps').update({ likes_count: Math.max(0, soap.likes_count - 1) }).eq('id', id)
-      setSoap(prev => prev ? { ...prev, likes_count: Math.max(0, prev.likes_count - 1) } : null)
       setLiked(false)
       showToast('Cœur retiré')
     } else {
       await supabase.from('likes').insert({ user_id: session.user.id, soap_id: id })
-      await supabase.from('soaps').update({ likes_count: soap.likes_count + 1 }).eq('id', id)
-      setSoap(prev => prev ? { ...prev, likes_count: prev.likes_count + 1 } : null)
       setLiked(true)
       showToast('❤️ Savon liké !')
     }
@@ -120,6 +116,8 @@ export default function SavonDetailScreen() {
           target_problem: soap.target_problem,
           skin_type: 'normale',
           mode: soap.mode,
+          texture: soap.texture ?? 'lisse',
+          mousse: soap.mousse ?? 'moussant',
         }}
         readonly
       />
@@ -140,7 +138,7 @@ export default function SavonDetailScreen() {
           accessibilityRole="button"
           accessibilityLabel={liked ? 'Retirer le like' : 'Liker ce savon'}
         >
-          <Text style={styles.actionText}>{liked ? '❤️' : '🤍'} {soap.likes_count}</Text>
+          <Text style={styles.actionText}>{liked ? '❤️' : '🤍'}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.actionBtn}
