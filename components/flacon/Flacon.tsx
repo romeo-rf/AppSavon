@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Dimensions, Animat
 import Svg, { ClipPath, Rect, Defs, G, Path } from 'react-native-svg'
 import ViewShot from 'react-native-view-shot'
 import { CoucheIngredient } from './CoucheIngredient'
+import { SwapButton } from './SwapButton'
 import { PanneauEdition } from './PanneauEdition'
 import { AlerteAllergene } from './AlerteAllergene'
 import { detecterAllergenes } from '@/lib/allergenes'
@@ -112,6 +113,23 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
       <AlerteAllergene allergenes={allergenResult.allergenesDangereux} />
 
       <View style={styles.flaconRow}>
+        {/* Boutons gauche — ingrédients pairs (0, 2, 4…) */}
+        {!readonly && !isEmpty && allIngredients && (
+          <View style={[styles.swapCol, { height: CONTAINER_H }]}>
+            {couches
+              .filter((_, i) => i % 2 === 0)
+              .map(({ item, y, height }) => (
+                <SwapButton
+                  key={item.ingredient.id}
+                  item={item}
+                  side="left"
+                  top={y + height / 2 - 18}
+                  onSwap={() => setSwapTarget(item)}
+                />
+              ))}
+          </View>
+        )}
+
         <TouchableOpacity
           onPress={!readonly ? onPress : undefined}
           activeOpacity={readonly ? 1 : 0.85}
@@ -159,20 +177,20 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
           </Animated.View>
         </TouchableOpacity>
 
-        {/* Boutons de remplacement par ingrédient */}
+        {/* Boutons droite — ingrédients impairs (1, 3, 5…) */}
         {!readonly && !isEmpty && allIngredients && (
-          <View style={[styles.swapButtons, { height: CONTAINER_H }]}>
-            {couches.map(({ item, y, height }) => (
-              <TouchableOpacity
-                key={item.ingredient.id}
-                style={[styles.swapBtn, { top: y + height / 2 - 16 }]}
-                onPress={() => setSwapTarget(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`Changer ${item.ingredient.name}`}
-              >
-                <Text style={styles.swapBtnText}>→</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={[styles.swapCol, { height: CONTAINER_H }]}>
+            {couches
+              .filter((_, i) => i % 2 === 1)
+              .map(({ item, y, height }) => (
+                <SwapButton
+                  key={item.ingredient.id}
+                  item={item}
+                  side="right"
+                  top={y + height / 2 - 18}
+                  onSwap={() => setSwapTarget(item)}
+                />
+              ))}
           </View>
         )}
       </View>
@@ -253,9 +271,7 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
 const styles = StyleSheet.create({
   container: { alignItems: 'center', padding: 16 },
   flaconRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  swapButtons: { position: 'relative', width: 40, marginLeft: 8 },
-  swapBtn: { position: 'absolute', width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5ECD0', borderWidth: 1, borderColor: '#8B4513', alignItems: 'center', justifyContent: 'center' },
-  swapBtnText: { fontSize: 16, color: '#8B4513', fontWeight: 'bold' },
+  swapCol: { position: 'relative', width: 44 },
   swapOverlay: { flex: 1, justifyContent: 'flex-end' },
   swapBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
   swapPanel: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingBottom: 32, maxHeight: '70%' },
