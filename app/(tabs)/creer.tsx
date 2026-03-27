@@ -9,7 +9,6 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
 import { Flacon } from '@/components/flacon/Flacon'
 import { BottomSheetIngredients } from '@/components/configurateur/BottomSheetIngredients'
-import { WizardProgress } from '@/components/configurateur/WizardProgress'
 import { StepFormat } from '@/components/configurateur/steps/StepFormat'
 import { StepZone } from '@/components/configurateur/steps/StepZone'
 import { StepPeau } from '@/components/configurateur/steps/StepPeau'
@@ -23,19 +22,7 @@ import type { SoapFormat, SoapShape, BodyZone, SkinType, SkinTypeCheveux, Proble
 type WizardStep =
   | 'format' | 'zone' | 'peau' | 'probleme'
   | 'texture' | 'mousse'
-  | 'forme' | 'flacon' | 'finalisation'
-
-const PHRASE: Record<WizardStep, string> = {
-  format: 'Commençons ton savon...',
-  zone: 'On personalise pour toi...',
-  peau: 'On affine ta formule...',
-  probleme: 'On cible tes besoins...',
-  texture: 'On ajuste la texture...',
-  mousse: 'On règle la mousse...',
-  forme: 'Presque prêt...',
-  flacon: 'Ton savon est créé !',
-  finalisation: 'Dernière étape...',
-}
+  | 'forme' | 'flacon'
 
 export default function CreerScreen() {
   const colors = useColors()
@@ -49,7 +36,6 @@ export default function CreerScreen() {
   const [zone, setZone] = useState<BodyZone | null>(null)
   const [allIngredients, setAllIngredients] = useState<Ingredient[]>([])
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
-  const [soapName, setSoapName] = useState('')
   const [saving, setSaving] = useState(false)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -67,14 +53,6 @@ export default function CreerScreen() {
       Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
     ]).start()
     setStep(next)
-  }
-
-  const totalSteps = format === 'liquide' ? 8 : 9
-  const stepIndex: Record<WizardStep, number> = {
-    format: 1, zone: 2, peau: 3, probleme: 4,
-    texture: 5, mousse: 6,
-    forme: 7, flacon: format === 'liquide' ? 7 : 8,
-    finalisation: format === 'liquide' ? 8 : 9,
   }
 
   const handleFormat = (f: SoapFormat) => {
@@ -151,10 +129,9 @@ export default function CreerScreen() {
     if (!recette || recette.ingredients.length === 0) return
     if (!session) { router.push('/auth/login'); return }
     setSaving(true)
-    const name = soapName.trim() || 'Mon savon'
     const { data, error } = await supabase.from('soaps').insert({
       user_id: session.user.id,
-      name,
+      name: 'Mon savon',
       mode: recette.mode,
       format: recette.format,
       body_zone: recette.body_zone,
@@ -176,13 +153,12 @@ export default function CreerScreen() {
 
   const handlePartager = async () => {
     if (!recette || recette.ingredients.length === 0) return
-    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName.trim() || 'Mon savon' } })
+    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: 'Mon savon' } })
   }
 
   const handleRecommencer = () => {
     timerIdsRef.current.forEach(clearTimeout)
     reset()
-    setSoapName('')
     setFormat(null)
     setZone(null)
     setStep('format')
@@ -194,7 +170,6 @@ export default function CreerScreen() {
       format: null, zone: 'format', peau: 'zone', probleme: 'peau',
       texture: 'probleme', mousse: 'texture',
       forme: 'mousse', flacon: format === 'liquide' ? 'mousse' : 'forme',
-      finalisation: 'flacon',
     }
     const p = prev[step]
     if (p) goTo(p)
@@ -202,14 +177,6 @@ export default function CreerScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {step !== 'format' && (
-        <WizardProgress
-          current={stepIndex[step]}
-          total={totalSteps}
-          label={PHRASE[step]}
-        />
-      )}
-
       <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
         {step === 'format' && <StepFormat onSelect={handleFormat} />}
         {step === 'zone' && <StepZone onSelect={handleZone} />}
@@ -219,54 +186,41 @@ export default function CreerScreen() {
         {step === 'mousse' && <StepMousse onSelect={handleMousse} />}
         {step === 'forme' && <StepForme onSelect={handleForme} />}
 
-        {(step === 'flacon' || step === 'finalisation') && recette && (
+        {step === 'flacon' && recette && (
           <ScrollView contentContainerStyle={styles.flaconContent}>
             <Flacon
               recette={recette}
-              soapName={step === 'finalisation' ? soapName : undefined}
-              onNameChange={step === 'finalisation' ? setSoapName : undefined}
               onPress={() => setBottomSheetVisible(true)}
             />
-            {step === 'flacon' && (
+            <View style={styles.actions}>
               <TouchableOpacity
                 style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                onPress={() => goTo('finalisation')}
+                onPress={handleCommander}
+                disabled={saving}
                 accessibilityRole="button"
+                accessibilityLabel="Commander ce savon"
               >
-                <Text style={styles.primaryBtnText}>Mon savon est prêt →</Text>
+                {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>🛒 Commander</Text>}
               </TouchableOpacity>
-            )}
-            {step === 'finalisation' && (
-              <View style={styles.actions}>
-                <TouchableOpacity
-                  style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                  onPress={handleCommander}
-                  disabled={saving}
-                  accessibilityRole="button"
-                  accessibilityLabel="Commander ce savon"
-                >
-                  {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>🛒 Commander</Text>}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.secondaryBtn, { borderColor: colors.primary }]}
-                  onPress={handlePartager}
-                  accessibilityRole="button"
-                  accessibilityLabel="Partager ce savon"
-                >
-                  <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>🌍 Partager</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+              <TouchableOpacity
+                style={[styles.secondaryBtn, { borderColor: colors.primary }]}
+                onPress={handlePartager}
+                accessibilityRole="button"
+                accessibilityLabel="Partager ce savon"
+              >
+                <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>🌍 Partager</Text>
+              </TouchableOpacity>
+            </View>
           </ScrollView>
         )}
       </Animated.View>
 
-      {canGoBack && step !== 'flacon' && step !== 'finalisation' && (
+      {canGoBack && step !== 'flacon' && (
         <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button">
           <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>← Retour</Text>
         </TouchableOpacity>
       )}
-      {(step === 'flacon' || step === 'finalisation') && (
+      {step === 'flacon' && (
         <TouchableOpacity style={styles.backBtn} onPress={handleRecommencer} accessibilityRole="button">
           <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>↩ Recommencer</Text>
         </TouchableOpacity>
@@ -291,7 +245,7 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
   secondaryBtn: { marginHorizontal: 24, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 8, borderWidth: 2 },
   secondaryBtnText: { fontWeight: 'bold', fontSize: 16 },
-  actions: { gap: 0 },
+  actions: {},
   backBtn: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
   backBtnText: { fontSize: 15 },
 })
