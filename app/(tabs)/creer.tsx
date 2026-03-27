@@ -1,59 +1,155 @@
-import { useState } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native'
+import { useState, useEffect, useRef } from 'react'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { supabase } from '@/lib/supabase'
-import { ChoixFlacon } from '@/components/configurateur/ChoixFlacon'
-import { BottomSheetIngredients } from '@/components/configurateur/BottomSheetIngredients'
-import { Flacon } from '@/components/flacon/Flacon'
-import { Toast } from '@/components/ui/Toast'
+import { generateRecette } from '@/lib/scoring'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useCommandeStore } from '@/store/useCommandeStore'
-import type { SoapFormat, SoapShape, Soap } from '@/types'
+import { useCartStore } from '@/store/useCartStore'
+import { Flacon } from '@/components/flacon/Flacon'
+import { BottomSheetIngredients } from '@/components/configurateur/BottomSheetIngredients'
+import { WizardProgress } from '@/components/configurateur/WizardProgress'
+import { StepFormat } from '@/components/configurateur/steps/StepFormat'
+import { StepZone } from '@/components/configurateur/steps/StepZone'
+import { StepPeau } from '@/components/configurateur/steps/StepPeau'
+import { StepProbleme } from '@/components/configurateur/steps/StepProbleme'
+import { StepTexture } from '@/components/configurateur/steps/StepTexture'
+import { StepMousse } from '@/components/configurateur/steps/StepMousse'
+import { StepForme } from '@/components/configurateur/steps/StepForme'
+import { deriveColor, deriveScent } from '@/lib/recette-utils'
+import type { SoapFormat, SoapShape, BodyZone, SkinType, SkinTypeCheveux, Problem, Texture, Mousse, Ingredient } from '@/types'
 
-type Step = 'forme' | 'remplissage' | 'finalisation'
+type WizardStep =
+  | 'format' | 'zone' | 'peau' | 'probleme'
+  | 'texture' | 'mousse'
+  | 'forme' | 'flacon' | 'finalisation'
+
+const PHRASE: Record<WizardStep, string> = {
+  format: 'Commençons ton savon...',
+  zone: 'On personalise pour toi...',
+  peau: 'On affine ta formule...',
+  probleme: 'On cible tes besoins...',
+  texture: 'On ajuste la texture...',
+  mousse: 'On règle la mousse...',
+  forme: 'Presque prêt...',
+  flacon: 'Ton savon est créé !',
+  finalisation: 'Dernière étape...',
+}
 
 export default function CreerScreen() {
   const colors = useColors()
   const router = useRouter()
   const { session } = useAuthStore()
-  const { recette, initRecette, reset } = useRecetteStore()
-  const { setSoap } = useCommandeStore()
-  const [step, setStep] = useState<Step>('forme')
+  const { recette, initRecette, setRecette, setTexture, setMousse, reset, addIngredient } = useRecetteStore()
+  const { addItem } = useCartStore()
+
+  const [step, setStep] = useState<WizardStep>('format')
+  const [format, setFormat] = useState<SoapFormat | null>(null)
+  const [zone, setZone] = useState<BodyZone | null>(null)
+  const [allIngredients, setAllIngredients] = useState<Ingredient[]>([])
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [soapName, setSoapName] = useState('')
   const [saving, setSaving] = useState(false)
-  const [toastVisible, setToastVisible] = useState(false)
-  const [toastMessage, setToastMessage] = useState('')
+  const fadeAnim = useRef(new Animated.Value(1)).current
+  const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  const handleChoixFlaconComplete = (format: SoapFormat, shape: SoapShape) => {
-    initRecette(format, shape)
-    setStep('remplissage')
+  useEffect(() => {
+    supabase.from('ingredients').select('*').then(({ data }) => {
+      if (data) setAllIngredients(data as Ingredient[])
+    })
+    return () => { timerIdsRef.current.forEach(clearTimeout) }
+  }, [])
+
+  const goTo = (next: WizardStep) => {
+    Animated.sequence([
+      Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start()
+    setStep(next)
   }
 
-  const handleCapture = async (uri: string) => {
-    if (!session) { router.push('/auth/login'); return }
-    try {
-      const blob = await fetch(uri).then(r => r.blob())
-      const filename = `soaps/${session.user.id}/${Date.now()}.png`
-      const { error } = await supabase.storage.from('soaps').upload(filename, blob, { contentType: 'image/png', upsert: false })
-      let imageUrl = ''
-      if (!error) {
-        const { data: { publicUrl } } = supabase.storage.from('soaps').getPublicUrl(filename)
-        imageUrl = publicUrl
-      }
-      router.push({ pathname: '/publication', params: { imageUrl, recette: JSON.stringify(recette) } })
-    } catch (e) {
-      console.error('Capture upload failed', e)
-      setToastMessage('Erreur lors de la sauvegarde de la photo')
-      setToastVisible(true)
+  const totalSteps = format === 'liquide' ? 8 : 9
+  const stepIndex: Record<WizardStep, number> = {
+    format: 1, zone: 2, peau: 3, probleme: 4,
+    texture: 5, mousse: 6,
+    forme: 7, flacon: format === 'liquide' ? 7 : 8,
+    finalisation: format === 'liquide' ? 8 : 9,
+  }
+
+  const handleFormat = (f: SoapFormat) => {
+    setFormat(f)
+    const shape: SoapShape = f === 'liquide' ? 'bouteille_pompe' : 'rectangle'
+    initRecette(f, shape)
+    goTo('zone')
+  }
+
+  const handleZone = (z: BodyZone) => {
+    setZone(z)
+    if (recette) setRecette({ ...recette, body_zone: z })
+    goTo('peau')
+  }
+
+  const handlePeau = (skinType: SkinType | SkinTypeCheveux) => {
+    if (recette) setRecette({ ...recette, skin_type: skinType })
+    goTo('probleme')
+  }
+
+  const handleProbleme = (problem: Problem) => {
+    if (recette) setRecette({ ...recette, target_problem: problem })
+    goTo('texture')
+  }
+
+  const handleTexture = (texture: Texture) => {
+    setTexture(texture)
+    goTo('mousse')
+  }
+
+  const handleMousse = (mousse: Mousse) => {
+    setMousse(mousse)
+    if (format === 'liquide') {
+      generateAndPour()
+      goTo('flacon')
+    } else {
+      goTo('forme')
     }
   }
 
+  const handleForme = (shape: SoapShape) => {
+    if (recette) setRecette({ ...recette, shape })
+    generateAndPour(shape)
+    goTo('flacon')
+  }
+
+  const generateAndPour = (shape?: SoapShape) => {
+    if (!recette || allIngredients.length === 0) return
+    const answers = {
+      format: recette.format,
+      body_zone: recette.body_zone,
+      skin_type: recette.skin_type,
+      problem: recette.target_problem,
+      shape: shape ?? recette.shape,
+      texture: recette.texture,
+      mousse: recette.mousse,
+    }
+    const generated = generateRecette(answers as any, allIngredients)
+    const derivedColor = deriveColor(generated.ingredients)
+    const derivedScent = deriveScent(generated.ingredients)
+    setRecette({
+      ...generated,
+      color: derivedColor,
+      scent_profile: derivedScent,
+      shape: shape ?? recette.shape,
+    })
+    timerIdsRef.current.forEach(clearTimeout)
+    timerIdsRef.current = generated.ingredients.map((item, i) =>
+      setTimeout(() => addIngredient(item), i * 150)
+    )
+  }
+
   const handleCommander = async () => {
-    if (!session) { router.push('/auth/login'); return }
     if (!recette || recette.ingredients.length === 0) return
+    if (!session) { router.push('/auth/login'); return }
     setSaving(true)
     const name = soapName.trim() || 'Mon savon'
     const { data, error } = await supabase.from('soaps').insert({
@@ -67,121 +163,135 @@ export default function CreerScreen() {
       shape: recette.shape,
       scent_profile: recette.scent_profile,
       target_problem: recette.target_problem,
+      texture: recette.texture,
+      mousse: recette.mousse,
       is_public: false,
-    }).select().single()
+    }).select('*').single()
     setSaving(false)
-    if (!error && data) {
-      setSoap(data as Soap)
-      router.push('/(tabs)/commander')
-    } else {
-      setToastMessage('Erreur lors de la sauvegarde du savon')
-      setToastVisible(true)
-    }
+    if (error || !data) return
+    await addItem(session.user.id, data as any)
+    reset()
+    router.push('/(tabs)/commander')
+  }
+
+  const handlePartager = async () => {
+    if (!recette || recette.ingredients.length === 0) return
+    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName.trim() || 'Mon savon' } })
   }
 
   const handleRecommencer = () => {
+    timerIdsRef.current.forEach(clearTimeout)
     reset()
     setSoapName('')
-    setStep('forme')
+    setFormat(null)
+    setZone(null)
+    setStep('format')
   }
 
-  if (step === 'forme') {
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <ChoixFlacon onComplete={handleChoixFlaconComplete} />
-      </View>
-    )
+  const canGoBack = step !== 'format'
+  const handleBack = () => {
+    const prev: Record<WizardStep, WizardStep | null> = {
+      format: null, zone: 'format', peau: 'zone', probleme: 'peau',
+      texture: 'probleme', mousse: 'texture',
+      forme: 'mousse', flacon: format === 'liquide' ? 'mousse' : 'forme',
+      finalisation: 'flacon',
+    }
+    const p = prev[step]
+    if (p) goTo(p)
   }
 
-  if (step === 'remplissage' && recette) {
-    const hasIngredients = recette.ingredients.length > 0
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Flacon
-            recette={recette}
-            onPress={() => setBottomSheetVisible(true)}
-          />
-          {hasIngredients && (
-            <TouchableOpacity
-              style={styles.nextBtn}
-              onPress={() => { setBottomSheetVisible(false); setStep('finalisation') }}
-              accessibilityRole="button"
-              accessibilityLabel="Mon savon est prêt"
-            >
-              <Text style={styles.nextBtnText}>Mon savon est prêt →</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity style={styles.resetBtn} onPress={handleRecommencer} accessibilityRole="button">
-            <Text style={styles.resetText}>↩ Recommencer</Text>
-          </TouchableOpacity>
-        </ScrollView>
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {step !== 'format' && (
+        <WizardProgress
+          current={stepIndex[step]}
+          total={totalSteps}
+          label={PHRASE[step]}
+        />
+      )}
+
+      <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
+        {step === 'format' && <StepFormat onSelect={handleFormat} />}
+        {step === 'zone' && <StepZone onSelect={handleZone} />}
+        {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} />}
+        {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} />}
+        {step === 'texture' && <StepTexture onSelect={handleTexture} />}
+        {step === 'mousse' && <StepMousse onSelect={handleMousse} />}
+        {step === 'forme' && <StepForme onSelect={handleForme} />}
+
+        {(step === 'flacon' || step === 'finalisation') && recette && (
+          <ScrollView contentContainerStyle={styles.flaconContent}>
+            <Flacon
+              recette={recette}
+              soapName={step === 'finalisation' ? soapName : undefined}
+              onNameChange={step === 'finalisation' ? setSoapName : undefined}
+              onPress={() => setBottomSheetVisible(true)}
+            />
+            {step === 'flacon' && (
+              <TouchableOpacity
+                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                onPress={() => goTo('finalisation')}
+                accessibilityRole="button"
+              >
+                <Text style={styles.primaryBtnText}>Mon savon est prêt →</Text>
+              </TouchableOpacity>
+            )}
+            {step === 'finalisation' && (
+              <View style={styles.actions}>
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+                  onPress={handleCommander}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityLabel="Commander ce savon"
+                >
+                  {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>🛒 Commander</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.secondaryBtn, { borderColor: colors.primary }]}
+                  onPress={handlePartager}
+                  accessibilityRole="button"
+                  accessibilityLabel="Partager ce savon"
+                >
+                  <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>🌍 Partager</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
+        )}
+      </Animated.View>
+
+      {canGoBack && step !== 'flacon' && step !== 'finalisation' && (
+        <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button">
+          <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>← Retour</Text>
+        </TouchableOpacity>
+      )}
+      {(step === 'flacon' || step === 'finalisation') && (
+        <TouchableOpacity style={styles.backBtn} onPress={handleRecommencer} accessibilityRole="button">
+          <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>↩ Recommencer</Text>
+        </TouchableOpacity>
+      )}
+
+      {recette && (
         <BottomSheetIngredients
           visible={bottomSheetVisible}
           format={recette.format}
           onClose={() => setBottomSheetVisible(false)}
         />
-        <Toast message={toastMessage} visible={toastVisible} />
-      </View>
-    )
-  }
-
-  if (step === 'finalisation' && recette) {
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Flacon
-            recette={recette}
-            soapName={soapName}
-            onNameChange={setSoapName}
-            onCapture={handleCapture}
-            onPress={() => setBottomSheetVisible(true)}
-          />
-          <View style={styles.actionBtns}>
-            <TouchableOpacity
-              style={styles.commanderBtn}
-              onPress={handleCommander}
-              disabled={saving}
-              accessibilityRole="button"
-              accessibilityLabel="Commander ce savon"
-            >
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.commanderBtnText}>🛒 Commander</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.retourBtn}
-              onPress={() => { setBottomSheetVisible(false); setStep('remplissage') }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retourText}>← Modifier le flacon</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.resetBtn} onPress={handleRecommencer} accessibilityRole="button">
-              <Text style={styles.resetText}>↩ Recommencer</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-        <BottomSheetIngredients
-          visible={bottomSheetVisible}
-          format={recette.format}
-          onClose={() => setBottomSheetVisible(false)}
-        />
-        <Toast message={toastMessage} visible={toastVisible} />
-      </View>
-    )
-  }
-
-  return null
+      )}
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { paddingBottom: 40 },
-  nextBtn: { marginHorizontal: 24, backgroundColor: '#8B4513', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 8 },
-  nextBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  actionBtns: { paddingHorizontal: 24, paddingBottom: 40, gap: 12 },
-  commanderBtn: { backgroundColor: '#8B4513', borderRadius: 12, padding: 16, alignItems: 'center' },
-  commanderBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  retourBtn: { alignItems: 'center', padding: 12 },
-  retourText: { color: '#8B4513', fontSize: 15 },
-  resetBtn: { alignItems: 'center', padding: 12 },
-  resetText: { color: '#888', fontSize: 14 },
+  stepContainer: { flex: 1 },
+  flaconContent: { paddingBottom: 40 },
+  primaryBtn: { marginHorizontal: 24, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 12 },
+  primaryBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  secondaryBtn: { marginHorizontal: 24, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 8, borderWidth: 2 },
+  secondaryBtnText: { fontWeight: 'bold', fontSize: 16 },
+  actions: { gap: 0 },
+  backBtn: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
+  backBtnText: { fontSize: 15 },
 })

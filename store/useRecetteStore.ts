@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Recette, RecetteIngredient, SoapFormat, SoapShape, SoapMode } from '@/types'
+import type { Recette, RecetteIngredient, SoapFormat, SoapShape, SoapMode, Texture, Mousse } from '@/types'
 
 interface RecetteState {
   recette: Recette | null
@@ -9,6 +9,8 @@ interface RecetteState {
   removeIngredient: (ingredientId: string) => void
   updateIngredientPct: (ingredientId: string, pct: number) => void
   replaceIngredient: (oldId: string, newIngredient: RecetteIngredient) => void
+  setTexture: (texture: Texture) => void
+  setMousse: (mousse: Mousse) => void
   reset: () => void
 }
 
@@ -40,6 +42,8 @@ export const useRecetteStore = create<RecetteState>((set, get) => ({
       color: '#F5F0E8',
       shape,
       mode,
+      texture: 'lisse',
+      mousse: 'moussant',
     },
   }),
 
@@ -80,6 +84,18 @@ export const useRecetteStore = create<RecetteState>((set, get) => ({
       item.ingredient.id === oldId ? newIngredient : item
     )
     set({ recette: { ...recette, ingredients: updated } })
+  },
+
+  setTexture: (texture) => {
+    const recette = get().recette
+    if (!recette) return
+    set({ recette: { ...recette, texture } })
+  },
+
+  setMousse: (mousse) => {
+    const recette = get().recette
+    if (!recette) return
+    set({ recette: { ...recette, mousse } })
   },
 
   reset: () => set({ recette: null }),

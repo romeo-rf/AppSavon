@@ -22,7 +22,6 @@ export function SavonCard({ soap }: Props) {
           <Text style={styles.tag}>{soap.body_zone}</Text>
         </View>
         <View style={styles.meta}>
-          <Text style={styles.likes}>❤️ {soap.likes_count}</Text>
           <Text style={styles.forks}>🔁 {soap.fork_count}</Text>
         </View>
       </View>

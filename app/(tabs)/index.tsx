@@ -36,7 +36,7 @@ export default function FeedScreen() {
     if (filtres.target_problem) query = query.eq('target_problem', filtres.target_problem)
 
     query = tab === 'tendances'
-      ? query.order('likes_count', { ascending: false })
+      ? query.order('fork_count', { ascending: false })
       : query.order('created_at', { ascending: false })
 
     const { data } = await query.limit(30)

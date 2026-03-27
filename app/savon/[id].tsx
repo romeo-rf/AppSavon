@@ -6,13 +6,12 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
-import { useCommandeStore } from '@/store/useCommandeStore'
+import { useRecetteStore } from '@/store/useRecetteStore'
 import type { Soap } from '@/types'
 
 export default function SavonDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [soap, setSoap] = useState<Soap | null>(null)
-  const [liked, setLiked] = useState(false)
   const [loading, setLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState('')
   const [toastVisible, setToastVisible] = useState(false)
@@ -23,7 +22,7 @@ export default function SavonDetailScreen() {
     setTimeout(() => setToastVisible(true), 50)
   }
   const { session, profile } = useAuthStore()
-  const { setSoap: setCommandeSoap } = useCommandeStore()
+  const { setRecette } = useRecetteStore()
   const router = useRouter()
 
   useEffect(() => {
@@ -34,34 +33,7 @@ export default function SavonDetailScreen() {
       .eq('id', id)
       .single()
       .then(({ data }) => { setSoap(data as Soap); setLoading(false) })
-
-    if (session) {
-      supabase
-        .from('likes')
-        .select('user_id')
-        .eq('soap_id', id)
-        .eq('user_id', session.user.id)
-        .then(({ data }) => setLiked((data?.length ?? 0) > 0))
-    }
-  }, [id, session])
-
-  const handleLike = async () => {
-    if (!session) { router.push('/auth/login'); return }
-    if (!soap) return
-    if (liked) {
-      await supabase.from('likes').delete().eq('soap_id', id).eq('user_id', session.user.id)
-      await supabase.from('soaps').update({ likes_count: Math.max(0, soap.likes_count - 1) }).eq('id', id)
-      setSoap(prev => prev ? { ...prev, likes_count: Math.max(0, prev.likes_count - 1) } : null)
-      setLiked(false)
-      showToast('Cœur retiré')
-    } else {
-      await supabase.from('likes').insert({ user_id: session.user.id, soap_id: id })
-      await supabase.from('soaps').update({ likes_count: soap.likes_count + 1 }).eq('id', id)
-      setSoap(prev => prev ? { ...prev, likes_count: prev.likes_count + 1 } : null)
-      setLiked(true)
-      showToast('❤️ Savon liké !')
-    }
-  }
+  }, [id])
 
   const handleFork = async () => {
     if (!session) { router.push('/auth/login'); return }
@@ -87,9 +59,20 @@ export default function SavonDetailScreen() {
 
   const handleCommander = () => {
     if (!soap) return
-    if (!session) { router.push('/auth/login'); return }
-    setCommandeSoap(soap)
-    router.push('/(tabs)/commander')
+    setRecette({
+      ingredients: soap.ingredients,
+      format: soap.format,
+      body_zone: soap.body_zone,
+      skin_type: 'normale',
+      target_problem: soap.target_problem,
+      scent_profile: soap.scent_profile,
+      color: soap.color,
+      shape: soap.shape,
+      mode: soap.mode,
+      texture: soap.texture ?? 'lisse',
+      mousse: soap.mousse ?? 'moussant',
+    })
+    router.push('/(tabs)/creer')
   }
 
   if (loading) return <View style={styles.center}><ActivityIndicator size="large" color="#8B4513" /></View>
@@ -120,6 +103,8 @@ export default function SavonDetailScreen() {
           target_problem: soap.target_problem,
           skin_type: 'normale',
           mode: soap.mode,
+          texture: soap.texture ?? 'lisse',
+          mousse: soap.mousse ?? 'moussant',
         }}
         readonly
       />
@@ -136,14 +121,6 @@ export default function SavonDetailScreen() {
       <View style={styles.actions}>
         <TouchableOpacity
           style={styles.actionBtn}
-          onPress={handleLike}
-          accessibilityRole="button"
-          accessibilityLabel={liked ? 'Retirer le like' : 'Liker ce savon'}
-        >
-          <Text style={styles.actionText}>{liked ? '❤️' : '🤍'} {soap.likes_count}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.actionBtn}
           onPress={handleFork}
           accessibilityRole="button"
           accessibilityLabel="Copier cette recette"
@@ -154,9 +131,9 @@ export default function SavonDetailScreen() {
           style={[styles.actionBtn, styles.primaryBtn]}
           onPress={handleCommander}
           accessibilityRole="button"
-          accessibilityLabel="Commander ce savon"
+          accessibilityLabel="Personnaliser et commander ce savon"
         >
-          <Text style={styles.primaryText}>🛒 Commander</Text>
+          <Text style={styles.primaryText}>🛒 Personnaliser</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
