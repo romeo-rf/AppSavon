@@ -191,6 +191,7 @@ export default function CreerScreen() {
             <Flacon
               recette={recette}
               onPress={() => setBottomSheetVisible(true)}
+              allIngredients={allIngredients}
             />
             <View style={styles.actions}>
               <TouchableOpacity

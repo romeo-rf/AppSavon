@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Dimensions, Animated } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Dimensions, Animated, Modal, FlatList } from 'react-native'
 import Svg, { ClipPath, Rect, Defs, G, Path } from 'react-native-svg'
 import ViewShot from 'react-native-view-shot'
 import { CoucheIngredient } from './CoucheIngredient'
@@ -8,7 +8,7 @@ import { AlerteAllergene } from './AlerteAllergene'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useRecetteStore } from '@/store/useRecetteStore'
-import type { Recette, RecetteIngredient } from '@/types'
+import type { Recette, RecetteIngredient, Ingredient } from '@/types'
 
 const { width } = Dimensions.get('window')
 const CONTAINER_W = width * 0.55
@@ -28,16 +28,18 @@ interface Props {
   onCapture?: (uri: string) => void
   onPress?: () => void
   readonly?: boolean
+  allIngredients?: Ingredient[]
 }
 
-export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPress, readonly = false }: Props) {
+export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPress, readonly = false, allIngredients }: Props) {
   const [selected, setSelected] = useState<RecetteIngredient | null>(null)
+  const [swapTarget, setSwapTarget] = useState<RecetteIngredient | null>(null)
   const [name, setName] = useState(soapName)
   const flaconRef = useRef<ViewShot>(null)
   const fadeAnim = useRef(new Animated.Value(0)).current
   const pulseAnim = useRef(new Animated.Value(1)).current
   const { profile } = useAuthStore()
-  const { removeIngredient } = useRecetteStore()
+  const { removeIngredient, replaceIngredient } = useRecetteStore()
 
   useEffect(() => {
     fadeAnim.setValue(0)
@@ -109,52 +111,71 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
 
       <AlerteAllergene allergenes={allergenResult.allergenesDangereux} />
 
-      <TouchableOpacity
-        onPress={!readonly ? onPress : undefined}
-        activeOpacity={readonly ? 1 : 0.85}
-        accessibilityRole={readonly ? undefined : 'button'}
-        accessibilityLabel={isEmpty
-          ? 'Flacon vide, appuie pour ajouter des ingrédients'
-          : `Flacon avec ${recette.ingredients.length} ingrédient${recette.ingredients.length > 1 ? 's' : ''}`
-        }
-      >
-        <Animated.View style={{ opacity: isEmpty ? pulseAnim : fadeAnim }}>
-          <ViewShot ref={flaconRef} options={{ format: 'png', quality: 0.8 }}>
-            <Svg
-              width={CONTAINER_W}
-              height={CONTAINER_H}
-              accessibilityLabel={`Visualisation du savon ${isLiquide ? 'liquide' : 'solide'}. ${recette.ingredients.length} ingrédients.`}
-            >
-              <Defs>
-                <ClipPath id="container-clip">
-                  {isLiquide
-                    ? <Path d={flaconPath!} />
-                    : <Rect x={0} y={0} width={CONTAINER_W} height={CONTAINER_H} rx={24} />
-                  }
-                </ClipPath>
-              </Defs>
-              <G clipPath="url(#container-clip)">
-                {isEmpty ? (
-                  isLiquide
-                    ? <Path d={flaconPath!} fill="none" stroke="#E0D8D0" strokeWidth={3} />
-                    : <Rect x={1.5} y={1.5} width={CONTAINER_W - 3} height={CONTAINER_H - 3} rx={22} fill="#F5F0E8" stroke="#E0D8D0" strokeWidth={3} />
-                ) : (
-                  couches.map(({ item, y, height }) => (
-                    <CoucheIngredient
-                      key={item.ingredient.id}
-                      item={item}
-                      y={y}
-                      height={height}
-                      width={CONTAINER_W}
-                      onPress={() => !readonly && setSelected(item)}
-                    />
-                  ))
-                )}
-              </G>
-            </Svg>
-          </ViewShot>
-        </Animated.View>
-      </TouchableOpacity>
+      <View style={styles.flaconRow}>
+        <TouchableOpacity
+          onPress={!readonly ? onPress : undefined}
+          activeOpacity={readonly ? 1 : 0.85}
+          accessibilityRole={readonly ? undefined : 'button'}
+          accessibilityLabel={isEmpty
+            ? 'Flacon vide, appuie pour ajouter des ingrédients'
+            : `Flacon avec ${recette.ingredients.length} ingrédient${recette.ingredients.length > 1 ? 's' : ''}`
+          }
+        >
+          <Animated.View style={{ opacity: isEmpty ? pulseAnim : fadeAnim }}>
+            <ViewShot ref={flaconRef} options={{ format: 'png', quality: 0.8 }}>
+              <Svg
+                width={CONTAINER_W}
+                height={CONTAINER_H}
+                accessibilityLabel={`Visualisation du savon ${isLiquide ? 'liquide' : 'solide'}. ${recette.ingredients.length} ingrédients.`}
+              >
+                <Defs>
+                  <ClipPath id="container-clip">
+                    {isLiquide
+                      ? <Path d={flaconPath!} />
+                      : <Rect x={0} y={0} width={CONTAINER_W} height={CONTAINER_H} rx={24} />
+                    }
+                  </ClipPath>
+                </Defs>
+                <G clipPath="url(#container-clip)">
+                  {isEmpty ? (
+                    isLiquide
+                      ? <Path d={flaconPath!} fill="none" stroke="#E0D8D0" strokeWidth={3} />
+                      : <Rect x={1.5} y={1.5} width={CONTAINER_W - 3} height={CONTAINER_H - 3} rx={22} fill="#F5F0E8" stroke="#E0D8D0" strokeWidth={3} />
+                  ) : (
+                    couches.map(({ item, y, height }) => (
+                      <CoucheIngredient
+                        key={item.ingredient.id}
+                        item={item}
+                        y={y}
+                        height={height}
+                        width={CONTAINER_W}
+                        onPress={() => !readonly && setSelected(item)}
+                      />
+                    ))
+                  )}
+                </G>
+              </Svg>
+            </ViewShot>
+          </Animated.View>
+        </TouchableOpacity>
+
+        {/* Boutons de remplacement par ingrédient */}
+        {!readonly && !isEmpty && allIngredients && (
+          <View style={[styles.swapButtons, { height: CONTAINER_H }]}>
+            {couches.map(({ item, y, height }) => (
+              <TouchableOpacity
+                key={item.ingredient.id}
+                style={[styles.swapBtn, { top: y + height / 2 - 16 }]}
+                onPress={() => setSwapTarget(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`Changer ${item.ingredient.name}`}
+              >
+                <Text style={styles.swapBtnText}>→</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </View>
 
       {isEmpty && !readonly && (
         <Text style={styles.emptyLabel}>Appuie pour ajouter des ingrédients</Text>
@@ -184,12 +205,72 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
           />
         </View>
       )}
+
+      {/* Modal de remplacement par catégorie */}
+      <Modal visible={!!swapTarget} transparent animationType="slide" onRequestClose={() => setSwapTarget(null)}>
+        <View style={styles.swapOverlay}>
+          <TouchableOpacity style={styles.swapBackdrop} onPress={() => setSwapTarget(null)} activeOpacity={1} />
+          <View style={styles.swapPanel}>
+            <View style={styles.swapHandle} />
+            <Text style={styles.swapTitle}>Remplacer {swapTarget?.ingredient.name}</Text>
+            <Text style={styles.swapSubtitle}>Ingrédients de la même catégorie</Text>
+            <FlatList
+              data={(allIngredients ?? []).filter(
+                i => i.category === swapTarget?.ingredient.category && i.id !== swapTarget?.ingredient.id
+              )}
+              keyExtractor={i => i.id}
+              style={styles.swapList}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.swapRow}
+                  onPress={() => {
+                    if (!swapTarget) return
+                    replaceIngredient(swapTarget.ingredient.id, { ingredient: item, pct: swapTarget.pct })
+                    setSwapTarget(null)
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.name}
+                >
+                  <View style={[styles.swapDot, { backgroundColor: item.color_hex }]} />
+                  <View style={styles.swapInfo}>
+                    <Text style={styles.swapName}>{item.name}</Text>
+                    <Text style={styles.swapDesc} numberOfLines={1}>{item.description}</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+              ListEmptyComponent={<Text style={styles.swapEmpty}>Aucun autre ingrédient dans cette catégorie</Text>}
+            />
+            <TouchableOpacity onPress={() => setSwapTarget(null)} style={styles.swapCancel} accessibilityRole="button">
+              <Text style={styles.swapCancelText}>Annuler</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', padding: 16 },
+  flaconRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  swapButtons: { position: 'relative', width: 40, marginLeft: 8 },
+  swapBtn: { position: 'absolute', width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5ECD0', borderWidth: 1, borderColor: '#8B4513', alignItems: 'center', justifyContent: 'center' },
+  swapBtnText: { fontSize: 16, color: '#8B4513', fontWeight: 'bold' },
+  swapOverlay: { flex: 1, justifyContent: 'flex-end' },
+  swapBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  swapPanel: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingBottom: 32, maxHeight: '70%' },
+  swapHandle: { width: 40, height: 4, backgroundColor: '#E0D8D0', borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
+  swapTitle: { fontSize: 17, fontWeight: 'bold', color: '#1A1A1A', marginBottom: 4 },
+  swapSubtitle: { fontSize: 13, color: '#888', marginBottom: 12 },
+  swapList: { flexGrow: 0 },
+  swapRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0EDE8', gap: 12 },
+  swapDot: { width: 20, height: 20, borderRadius: 10 },
+  swapInfo: { flex: 1 },
+  swapName: { fontSize: 15, fontWeight: '600', color: '#1A1A1A' },
+  swapDesc: { fontSize: 12, color: '#777', marginTop: 2 },
+  swapEmpty: { textAlign: 'center', color: '#888', marginTop: 24, fontSize: 14 },
+  swapCancel: { marginTop: 16, padding: 14, alignItems: 'center' },
+  swapCancelText: { color: '#888', fontSize: 15 },
   nameInput: { fontSize: 20, fontWeight: 'bold', textAlign: 'center', borderBottomWidth: 1, borderColor: '#E0D8D0', paddingVertical: 4, marginBottom: 8, width: '80%' },
   nameText: { fontSize: 20, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
   zoneBadge: { fontSize: 14, color: '#8B4513', backgroundColor: '#F5ECD0', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20, marginBottom: 12, textTransform: 'capitalize' },
