@@ -28,10 +28,16 @@ CREATE TEMP TABLE _ing AS
 
 -- Fonction helper : construit un objet RecetteIngredient {ingredient, pct}
 CREATE OR REPLACE FUNCTION _i(n text, p numeric)
-RETURNS jsonb LANGUAGE sql AS $$
-  SELECT jsonb_build_object('ingredient', j, 'pct', p)
-  FROM _ing WHERE name = n
-  LIMIT 1;
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+  ing jsonb;
+BEGIN
+  SELECT j INTO ing FROM _ing WHERE name = n LIMIT 1;
+  IF ing IS NULL THEN
+    RAISE EXCEPTION '_i(): ingredient not found: %', n;
+  END IF;
+  RETURN jsonb_build_object('ingredient', ing, 'pct', p);
+END;
 $$;
 
 -- Table temporaire : 15 UUIDs pour les utilisateurs
@@ -80,6 +86,12 @@ UPDATE profiles SET username = 'argile_verde',   skin_type = 'mixte',    allergi
 UPDATE profiles SET username = 'soin_cheveux',   skin_type = 'normale',  allergies = ARRAY[]::text[]       WHERE id = (SELECT id FROM _u WHERE n = 13);
 UPDATE profiles SET username = 'fresh_bar',      skin_type = 'grasse',   allergies = ARRAY[]::text[]       WHERE id = (SELECT id FROM _u WHERE n = 14);
 UPDATE profiles SET username = 'douceur_mains',  skin_type = 'seche',    allergies = ARRAY['amande']        WHERE id = (SELECT id FROM _u WHERE n = 15);
+
+DO $$ BEGIN
+  IF (SELECT COUNT(*) FROM profiles WHERE id IN (SELECT id FROM _u)) <> 15 THEN
+    RAISE EXCEPTION '005: expected 15 profile rows — check on_auth_user_created trigger';
+  END IF;
+END $$;
 
 -- ── SAVONS VISAGE (20) ────────────────────────────────────────
 
@@ -432,14 +444,14 @@ CREATE TEMP TABLE _soaps AS
   SELECT id, name FROM soaps
   WHERE user_id IN (SELECT id FROM _u);
 
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Anti-Acné')         WHERE name = 'Savon Purifiant Pro';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Zen')               WHERE name = 'Savon Zen Express';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Anti-Acné')         WHERE name = 'Savon Anti-Acné Intense';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Cacao Fondant')     WHERE name = 'Savon Argan Cacao';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Soin Eczéma')       WHERE name = 'Savon Aloe Eczéma';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Bois & Cèdre')      WHERE name = 'Savon Bambou Menthe Corps';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Bar Shampoing Anti-Pellicules') WHERE name = 'Shampoing Antipelliculaire Pro';
-UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Bar Cheveux Colorés')     WHERE name = 'Shampoing Brillance Colorés';
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Anti-Acné')         WHERE name = 'Savon Purifiant Pro' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Zen')               WHERE name = 'Savon Zen Express' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Anti-Acné')         WHERE name = 'Savon Anti-Acné Intense' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Cacao Fondant')     WHERE name = 'Savon Argan Cacao' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Soin Eczéma')       WHERE name = 'Savon Aloe Eczéma' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Savon Bois & Cèdre')      WHERE name = 'Savon Bambou Menthe Corps' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Bar Shampoing Anti-Pellicules') WHERE name = 'Shampoing Antipelliculaire Pro' AND user_id IN (SELECT id FROM _u);
+UPDATE soaps SET forked_from = (SELECT id FROM _soaps WHERE name = 'Bar Cheveux Colorés')     WHERE name = 'Shampoing Brillance Colorés' AND user_id IN (SELECT id FROM _u);
 
 -- ── CLEANUP ───────────────────────────────────────────────────
 
