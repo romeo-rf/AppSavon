@@ -1,3 +1,10 @@
+-- Guard : évite une double exécution accidentelle
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM ingredients WHERE name = 'SCI (Sodium Cocoyl Isethionate)') THEN
+    RAISE EXCEPTION 'Migration 004 already applied. Comment out this guard if intentional.';
+  END IF;
+END $$;
+
 -- ============================================================
 -- 004_update_ingredients.sql
 -- Nouveaux ingrédients pour le flux wizard 9 étapes
@@ -159,6 +166,13 @@ INSERT INTO ingredients (name, inci_name, category, description, good_for, avoid
 -- UPDATE good_for sur les ingrédients existants
 -- pour couvrir les nouveaux problèmes et types de peau du wizard
 -- ============================================================
+
+-- Pre-flight: vérifie que 002_seed_ingredients.sql a été exécuté
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM ingredients WHERE name = 'Argile verte') THEN
+    RAISE EXCEPTION '002_seed_ingredients.sql must be loaded before running this migration.';
+  END IF;
+END $$;
 
 UPDATE ingredients SET good_for = array(
   SELECT DISTINCT unnest(good_for || ARRAY[
