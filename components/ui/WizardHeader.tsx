@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/constants/colors'
 import { Typography } from '@/constants/typography'
@@ -7,16 +8,17 @@ import { Spacing } from '@/constants/spacing'
 interface Props {
   onBack?: () => void
   showBack?: boolean
+  onCancel?: () => void
+  showCancel?: boolean
 }
 
-export function WizardHeader({ onBack, showBack = true }: Props) {
+export function WizardHeader({ onBack, showBack = true, onCancel, showCancel = false }: Props) {
   const colors = useColors()
+  const insets = useSafeAreaInsets()
 
   return (
-    <View
-      style={[styles.container, { backgroundColor: colors.background }]}
-      accessibilityRole="header"
-    >
+    <View style={{ backgroundColor: colors.background }} accessibilityRole="header">
+      <View style={{ height: insets.top }} />
       <View style={styles.inner}>
         {showBack && onBack ? (
           <TouchableOpacity
@@ -32,21 +34,31 @@ export function WizardHeader({ onBack, showBack = true }: Props) {
           <View style={styles.backBtn} />
         )}
         <Text style={[Typography.appHeader, { color: colors.primary }]}>Atelier</Text>
+        {showCancel && onCancel ? (
+          <TouchableOpacity
+            onPress={onCancel}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Annuler"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="close" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.backBtn} />
+        )}
       </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    height: 64,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
   inner: {
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
   },
   backBtn: {
     width: 44,
