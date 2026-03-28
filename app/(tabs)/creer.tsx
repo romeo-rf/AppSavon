@@ -37,9 +37,9 @@ const STEP_INDEX: Record<WizardStep, number> = {
   texture: 5,
   mousse: 6,
   forme: 7,
-  flacon: 8,
+  flacon: 7,
 }
-const TOTAL_STEPS = 8
+const TOTAL_STEPS = 7
 
 // Steps that accept a tap-to-advance (i.e. selection auto-advances, no explicit CTA needed)
 const AUTO_ADVANCE_STEPS: WizardStep[] = ['format', 'zone', 'peau', 'probleme', 'texture', 'mousse', 'forme']
@@ -236,7 +236,7 @@ export default function CreerScreen() {
       )}
 
       {/* Progress bar — hidden on flacon (final step) */}
-      {step !== 'flacon' && (
+      {step !== 'format' && step !== 'flacon' && (
         <WizardProgress
           step={STEP_INDEX[step]}
           totalSteps={TOTAL_STEPS}
