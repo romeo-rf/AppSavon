@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
@@ -186,6 +186,32 @@ export default function CreerScreen() {
     setStep('format')
   }
 
+  const handleCancel = () => {
+    const isFirstStep = step === 'format'
+    if (isFirstStep) {
+      timerIdsRef.current.forEach(clearTimeout)
+      reset()
+      router.replace('/(tabs)/index')
+      return
+    }
+    Alert.alert(
+      'Abandonner ce savon ?',
+      'Ta progression sera perdue.',
+      [
+        { text: 'Continuer', style: 'cancel' },
+        {
+          text: 'Abandonner',
+          style: 'destructive',
+          onPress: () => {
+            timerIdsRef.current.forEach(clearTimeout)
+            reset()
+            router.replace('/(tabs)/index')
+          },
+        },
+      ]
+    )
+  }
+
   const canGoBack = step !== 'format'
   const handleBack = () => {
     const prev: Record<WizardStep, WizardStep | null> = {
@@ -204,9 +230,9 @@ export default function CreerScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       {step === 'flacon' ? (
-        <WizardHeader onBack={handleRecommencer} showBack />
+        <WizardHeader onBack={handleRecommencer} showBack showCancel onCancel={handleCancel} />
       ) : (
-        <WizardHeader onBack={canGoBack ? handleBack : undefined} showBack={canGoBack} />
+        <WizardHeader onBack={canGoBack ? handleBack : undefined} showBack={canGoBack} showCancel onCancel={handleCancel} />
       )}
 
       {/* Progress bar — hidden on flacon (final step) */}
