@@ -4,10 +4,7 @@ import { useFocusEffect } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { SavonCard } from '@/components/communaute/SavonCard'
 import { FiltresFeed } from '@/components/communaute/FiltresFeed'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { useColors } from '@/constants/colors'
-import { Typography } from '@/constants/typography'
-import { Spacing } from '@/constants/spacing'
 import type { Soap } from '@/types'
 
 type Tab = 'tendances' | 'recents'
@@ -56,14 +53,14 @@ export default function FeedScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[Typography.sectionTitle, { color: colors.text }]}>Communauté</Text>
+        <Text style={styles.title}>Communauté</Text>
         <TouchableOpacity
           onPress={() => setShowFiltres(v => !v)}
-          style={[styles.filtreBtn, activeFilterCount > 0 && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+          style={[styles.filtreBtn, activeFilterCount > 0 && styles.filtreBtnActive]}
           accessibilityRole="button"
           accessibilityLabel={`Filtres${activeFilterCount > 0 ? ` (${activeFilterCount} actif${activeFilterCount > 1 ? 's' : ''})` : ''}`}
         >
-          <Text style={[Typography.body, styles.filtreBtnText, activeFilterCount > 0 && { color: '#fff' }]}>
+          <Text style={[styles.filtreBtnText, activeFilterCount > 0 && styles.filtreBtnTextActive]}>
             🎛 Filtres{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
           </Text>
         </TouchableOpacity>
@@ -71,9 +68,8 @@ export default function FeedScreen() {
 
       {/* Search */}
       <TextInput
-        style={[Typography.body, styles.search, { color: colors.text }]}
+        style={styles.search}
         placeholder="Rechercher un savon..."
-        placeholderTextColor={colors.textSecondary}
         value={search}
         onChangeText={setSearch}
         onSubmitEditing={fetchSoaps}
@@ -87,12 +83,12 @@ export default function FeedScreen() {
         {(['tendances', 'recents'] as Tab[]).map(t => (
           <TouchableOpacity
             key={t}
-            style={[styles.tab, tab === t && { backgroundColor: colors.primary }]}
+            style={[styles.tab, tab === t && styles.tabActive]}
             onPress={() => setTab(t)}
             accessibilityRole="tab"
             accessibilityLabel={t === 'tendances' ? 'Tendances' : 'Récents'}
           >
-            <Text style={[Typography.body, styles.tabText, tab === t && { color: '#fff', fontWeight: 'bold' as const }]}>
+            <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
               {t === 'tendances' ? '🔥 Tendances' : '🕐 Récents'}
             </Text>
           </TouchableOpacity>
@@ -110,13 +106,13 @@ export default function FeedScreen() {
         keyExtractor={item => item.id}
         renderItem={({ item }) => <SavonCard soap={item} />}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchSoaps} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchSoaps} tintColor="#8B4513" />}
         ListEmptyComponent={
           !loading ? (
-            <EmptyState
-              title="Aucun savon trouvé"
-              description="Soyez le premier à publier !"
-            />
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>Aucun savon trouvé</Text>
+              <Text style={styles.emptyHint}>Soyez le premier à publier !</Text>
+            </View>
           ) : null
         }
       />
@@ -125,13 +121,21 @@ export default function FeedScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: Spacing.md, paddingTop: 52, paddingBottom: Spacing.sm },
-  filtreBtn: { borderWidth: 1, borderColor: '#E0D8D0', borderRadius: 20, paddingHorizontal: Spacing.sm2, paddingVertical: 6, backgroundColor: '#fff' },
-  filtreBtnText: { color: '#555' },
-  search: { marginHorizontal: Spacing.md, marginBottom: Spacing.sm, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#E0D8D0' },
-  tabs: { flexDirection: 'row', marginHorizontal: Spacing.md, marginBottom: Spacing.sm, backgroundColor: '#fff', borderRadius: 10, padding: 4, borderWidth: 1, borderColor: '#E0D8D0' },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm, borderRadius: 8 },
-  tabText: { color: '#555' },
-  list: { padding: Spacing.md },
+  container: { flex: 1, backgroundColor: '#FAFAF8' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 52, paddingBottom: 8 },
+  title: { fontSize: 28, fontWeight: 'bold' },
+  filtreBtn: { borderWidth: 1, borderColor: '#E0D8D0', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#fff' },
+  filtreBtnActive: { backgroundColor: '#8B4513', borderColor: '#8B4513' },
+  filtreBtnText: { fontSize: 13, color: '#555' },
+  filtreBtnTextActive: { color: '#fff' },
+  search: { marginHorizontal: 16, marginBottom: 8, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, borderWidth: 1, borderColor: '#E0D8D0' },
+  tabs: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 8, backgroundColor: '#fff', borderRadius: 10, padding: 4, borderWidth: 1, borderColor: '#E0D8D0' },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8 },
+  tabActive: { backgroundColor: '#8B4513' },
+  tabText: { fontSize: 14, color: '#555', fontWeight: '500' },
+  tabTextActive: { color: '#fff', fontWeight: 'bold' },
+  list: { padding: 16 },
+  empty: { alignItems: 'center', paddingTop: 60 },
+  emptyText: { fontSize: 18, fontWeight: '600', color: '#555' },
+  emptyHint: { color: '#888', marginTop: 8 },
 })
