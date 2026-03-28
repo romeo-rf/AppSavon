@@ -160,8 +160,8 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
                 <G clipPath="url(#container-clip)">
                   {isEmpty ? (
                     isLiquide
-                      ? <Path d={flaconPath!} fill="none" stroke="#E0D8D0" strokeWidth={3} />
-                      : <Rect x={1.5} y={1.5} width={CONTAINER_W - 3} height={CONTAINER_H - 3} rx={22} fill="#F5F0E8" stroke="#E0D8D0" strokeWidth={3} />
+                      ? <Path d={flaconPath!} fill="none" stroke={colors.border} strokeWidth={3} />
+                      : <Rect x={1.5} y={1.5} width={CONTAINER_W - 3} height={CONTAINER_H - 3} rx={22} fill={colors.filterPillInactive} stroke={colors.border} strokeWidth={3} />
                   ) : (
                     couches.map(({ item, y, height }) => (
                       <CoucheIngredient
