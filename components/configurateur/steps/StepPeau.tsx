@@ -1,6 +1,8 @@
 import { View, Text, TouchableOpacity, Image, StyleSheet, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { BodyZone, SkinType, SkinTypeCheveux } from '@/types'
 
 interface Props {
@@ -44,25 +46,26 @@ const OPTIONS_CHEVEUX: { value: SkinTypeCheveux; label: string; icon: string }[]
 ]
 
 export function StepPeau({ zone, onSelect }: Props) {
+  const colors = useColors()
   const isCheveux = zone === 'cheveux'
   const title = isCheveux ? 'Votre type de cheveux' : 'Votre peau'
 
   if (isCheveux) {
     return (
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, { color: colors.primary }]}>{title}</Text>
         <View style={styles.pillsGrid}>
           {OPTIONS_CHEVEUX.map(opt => (
             <TouchableOpacity
               key={opt.value}
-              style={styles.pill}
+              style={[styles.pill, { backgroundColor: colors.filterPillInactive }]}
               onPress={() => onSelect(opt.value as any)}
               accessibilityRole="button"
               accessibilityLabel={opt.label}
               activeOpacity={0.75}
             >
-              <Ionicons name={opt.icon as any} size={16} color="#6c2f00" />
-              <Text style={styles.pillText}>{opt.label}</Text>
+              <Ionicons name={opt.icon as any} size={16} color={colors.primary} />
+              <Text style={[styles.pillText, { color: colors.textSecondary }]}>{opt.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -76,7 +79,7 @@ export function StepPeau({ zone, onSelect }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { color: colors.primary }]}>{title}</Text>
 
       <View style={styles.grid}>
         {grid.map(opt => {
@@ -84,7 +87,7 @@ export function StepPeau({ zone, onSelect }: Props) {
           return (
             <TouchableOpacity
               key={opt.value}
-              style={styles.card}
+              style={[styles.card, { backgroundColor: colors.border }]}
               onPress={() => onSelect(opt.value as any)}
               activeOpacity={0.85}
               accessibilityRole="button"
@@ -96,9 +99,9 @@ export function StepPeau({ zone, onSelect }: Props) {
                 <View style={[StyleSheet.absoluteFillObject, { backgroundColor: SKIN_COLORS[opt.value] }]} />
               )}
               <View style={styles.iconBadge}>
-                <Ionicons name={opt.icon as any} size={18} color="#6c2f00" />
+                <Ionicons name={opt.icon as any} size={18} color={colors.primary} />
               </View>
-              <Text style={styles.cardLabel}>{opt.label}</Text>
+              <Text style={[styles.cardLabel, { color: colors.text }]}>{opt.label}</Text>
             </TouchableOpacity>
           )
         })}
@@ -109,7 +112,7 @@ export function StepPeau({ zone, onSelect }: Props) {
         const photo = PEAU_PHOTOS[featured.value] ?? null
         return (
           <TouchableOpacity
-            style={styles.featuredCard}
+            style={[styles.featuredCard, { backgroundColor: colors.border }]}
             onPress={() => onSelect(featured.value as any)}
             activeOpacity={0.85}
             accessibilityRole="button"
@@ -125,13 +128,13 @@ export function StepPeau({ zone, onSelect }: Props) {
               style={StyleSheet.absoluteFillObject}
             />
             <View style={styles.featuredContent}>
-              <Text style={styles.featuredLabel}>{featured.label}</Text>
+              <Text style={[styles.featuredLabel, { color: colors.primary }]}>{featured.label}</Text>
               {featured.desc && (
-                <Text style={styles.featuredDesc}>{featured.desc.toUpperCase()}</Text>
+                <Text style={[styles.featuredDesc, { color: colors.textSecondary }]}>{featured.desc.toUpperCase()}</Text>
               )}
             </View>
             <View style={styles.featuredCheck}>
-              <Ionicons name="radio-button-on" size={22} color="#6c2f00" />
+              <Ionicons name="radio-button-on" size={22} color={colors.primary} />
             </View>
           </TouchableOpacity>
         )
@@ -149,9 +152,8 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   title: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: Fonts.headingExtraBold,
     fontSize: 36,
-    color: '#6c2f00',
     textAlign: 'center',
     marginBottom: 24,
     letterSpacing: -0.9,
@@ -171,7 +173,6 @@ const styles = StyleSheet.create({
     height: CARD_SIZE,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#e8e0d8',
     justifyContent: 'flex-end',
     padding: 12,
   },
@@ -187,9 +188,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardLabel: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#1a1c1b',
   },
 
   // Normale full-width
@@ -199,7 +199,6 @@ const styles = StyleSheet.create({
     height: 80,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#e8e0d8',
   },
   featuredImage: {
     position: 'absolute',
@@ -213,14 +212,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   featuredLabel: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#6c2f00',
   },
   featuredDesc: {
-    fontFamily: 'PlusJakartaSans_500Medium',
+    fontFamily: Fonts.headingSemiBold,
     fontSize: 10,
-    color: '#8c6050',
     letterSpacing: 0.5,
     marginTop: 2,
   },
@@ -241,12 +238,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 9999,
-    backgroundColor: '#f0ebe5',
   },
   pillText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 13,
-    color: '#54433a',
     lineHeight: 18,
   },
 })

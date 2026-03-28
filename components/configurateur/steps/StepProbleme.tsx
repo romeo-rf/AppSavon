@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { BodyZone, Problem } from '@/types'
 
 interface Props { zone: BodyZone; onSelect: (problem: Problem) => void }
@@ -78,6 +80,7 @@ const OPTIONS: Record<BodyZone, { value: Problem; label: string }[]> = {
 }
 
 export function StepProbleme({ zone, onSelect }: Props) {
+  const colors = useColors()
   const opts = OPTIONS[zone]
   const regular = opts.filter(o => o.value !== 'aucun')
   const aucun = opts.find(o => o.value === 'aucun')
@@ -87,46 +90,46 @@ export function StepProbleme({ zone, onSelect }: Props) {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.title}>Votre problème</Text>
+      <Text style={[styles.title, { color: colors.primary }]}>Votre problème</Text>
 
       <View style={styles.list}>
         {regular.map(opt => (
           <TouchableOpacity
             key={opt.value}
-            style={styles.card}
+            style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.text }]}
             onPress={() => onSelect(opt.value)}
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel={opt.label}
           >
-            <View style={styles.iconCircle}>
-              <Ionicons name={ICON_MAP[opt.value]} size={18} color="#6c2f00" />
+            <View style={[styles.iconCircle, { backgroundColor: colors.background }]}>
+              <Ionicons name={ICON_MAP[opt.value]} size={18} color={colors.primary} />
             </View>
             <View style={styles.textBlock}>
-              <Text style={styles.label}>{opt.label.toUpperCase()}</Text>
+              <Text style={[styles.label, { color: colors.primary }]}>{opt.label.toUpperCase()}</Text>
               {DESCRIPTIONS[opt.value] ? (
-                <Text style={styles.desc}>{DESCRIPTIONS[opt.value]}</Text>
+                <Text style={[styles.desc, { color: colors.textSecondary }]}>{DESCRIPTIONS[opt.value]}</Text>
               ) : null}
             </View>
-            <Ionicons name="add-circle-outline" size={20} color="#c8b4a0" />
+            <Ionicons name="add-circle-outline" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         ))}
       </View>
 
       {aucun && (
         <TouchableOpacity
-          style={styles.cardAucun}
+          style={[styles.cardAucun, { borderColor: colors.border }]}
           onPress={() => onSelect(aucun.value)}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel="Aucun problème particulier"
         >
-          <View style={styles.iconCircleWhite}>
-            <Ionicons name="checkmark" size={18} color="#6c2f00" />
+          <View style={[styles.iconCircleWhite, { backgroundColor: colors.surface }]}>
+            <Ionicons name="checkmark" size={18} color={colors.primary} />
           </View>
           <View style={styles.textBlock}>
-            <Text style={[styles.label, styles.labelBrown]}>AUCUN</Text>
-            <Text style={styles.desc}>Soin quotidien équilibré</Text>
+            <Text style={[styles.label, { color: colors.primary }]}>AUCUN</Text>
+            <Text style={[styles.desc, { color: colors.textSecondary }]}>Soin quotidien équilibré</Text>
           </View>
         </TouchableOpacity>
       )}
@@ -141,9 +144,8 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
   },
   title: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 36,
-    color: '#6c2f00',
     textAlign: 'center',
     letterSpacing: -0.9,
     lineHeight: 45,
@@ -158,14 +160,12 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     paddingHorizontal: 17,
     paddingVertical: 17,
     gap: 16,
     borderWidth: 1,
     borderColor: 'rgba(218,194,182,0.3)',
-    shadowColor: '#1a1c1b',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -181,7 +181,6 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     gap: 16,
     borderWidth: 2,
-    borderColor: '#dac2b6',
     borderStyle: 'dashed',
     backgroundColor: 'transparent',
   },
@@ -190,7 +189,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#f4f4f2',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -199,7 +197,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -208,19 +205,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#6c2f00',
     letterSpacing: -0.35,
     lineHeight: 20,
   },
-  labelBrown: {
-    color: '#6c2f00',
-  },
   desc: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#54433a',
     lineHeight: 16,
     marginTop: 2,
   },

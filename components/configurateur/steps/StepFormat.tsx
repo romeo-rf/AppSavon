@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { SoapFormat } from '@/types'
 
 interface Props {
@@ -16,15 +18,20 @@ const OPTIONS: { value: SoapFormat; label: string; image: any }[] = [
 ]
 
 export function StepFormat({ onSelect, selected }: Props) {
+  const colors = useColors()
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.row}>
         {OPTIONS.map(opt => {
           const isSelected = selected === opt.value
           return (
             <TouchableOpacity
               key={opt.value}
-              style={[styles.card, isSelected && styles.cardSelected]}
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, shadowColor: colors.text },
+                isSelected && { borderWidth: 2, borderColor: colors.primary },
+              ]}
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.88}
               accessibilityRole="button"
@@ -34,14 +41,14 @@ export function StepFormat({ onSelect, selected }: Props) {
 
               {/* Checkmark overlay */}
               {isSelected && (
-                <View style={styles.checkmark}>
-                  <Ionicons name="checkmark-circle" size={25} color="#6c2f00" />
+                <View style={[styles.checkmark, { backgroundColor: colors.surface }]}>
+                  <Ionicons name="checkmark-circle" size={25} color={colors.primary} />
                 </View>
               )}
 
               {/* Label */}
               <View style={styles.labelContainer}>
-                <Text style={styles.label}>{opt.label}</Text>
+                <Text style={[styles.label, { color: colors.text }]}>{opt.label}</Text>
               </View>
             </TouchableOpacity>
           )
@@ -54,7 +61,6 @@ export function StepFormat({ onSelect, selected }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fafaf8',
     paddingHorizontal: 24,
     paddingTop: 16,
   },
@@ -64,18 +70,12 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#1a1c1b',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 24,
     elevation: 4,
-  },
-  cardSelected: {
-    borderWidth: 2,
-    borderColor: '#6c2f00',
   },
   image: {
     width: '100%',
@@ -85,7 +85,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    backgroundColor: '#ffffff',
     borderRadius: 12,
   },
   labelContainer: {
@@ -94,8 +93,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#1a1c1b',
   },
 })

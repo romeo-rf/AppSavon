@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { Mousse } from '@/types'
 
 interface Props {
@@ -23,15 +25,15 @@ const OPTIONS: {
 
 const TOTAL_BARS = 3
 
-function Bars({ filled, isSelected }: { filled: number; isSelected: boolean }) {
+function Bars({ filled, isSelected, colors }: { filled: number; isSelected: boolean; colors: ReturnType<typeof import('@/constants/colors').useColors> }) {
   return (
     <View style={styles.barsRow}>
       {Array.from({ length: TOTAL_BARS }).map((_, i) => {
         let bg: string
         if (i < filled) {
-          bg = isSelected ? '#6c2f00' : 'rgba(108,47,0,0.4)'
+          bg = isSelected ? colors.primary : 'rgba(108,47,0,0.4)'
         } else {
-          bg = '#e8e8e6'
+          bg = colors.border
         }
         return <View key={i} style={[styles.bar, { backgroundColor: bg }]} />
       })}
@@ -39,8 +41,8 @@ function Bars({ filled, isSelected }: { filled: number; isSelected: boolean }) {
   )
 }
 
-function Drops({ count, isSelected }: { count: number; isSelected: boolean }) {
-  const color = isSelected ? '#6c2f00' : '#c0aa96'
+function Drops({ count, isSelected, colors }: { count: number; isSelected: boolean; colors: ReturnType<typeof import('@/constants/colors').useColors> }) {
+  const color = isSelected ? colors.primary : colors.textSecondary
   // Each drop is 11.25×14 pt, subsequent ones overlap by ~4px
   return (
     <View style={styles.dropsRow}>
@@ -58,12 +60,13 @@ function Drops({ count, isSelected }: { count: number; isSelected: boolean }) {
 }
 
 export function StepMousse({ onSelect, selected }: Props) {
+  const colors = useColors()
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Votre Mousse</Text>
+      <Text style={[styles.title, { color: colors.primary }]}>Votre Mousse</Text>
 
       {/* Groupe options */}
-      <View style={styles.group}>
+      <View style={[styles.group, { backgroundColor: colors.surface, shadowColor: colors.primary }]}>
         {OPTIONS.map((opt, index) => {
           const isSelected = selected === opt.value
           const isLast = index === OPTIONS.length - 1
@@ -81,16 +84,20 @@ export function StepMousse({ onSelect, selected }: Props) {
               accessibilityLabel={opt.label}
             >
               {/* Radio */}
-              <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                {isSelected && <View style={styles.radioDot} />}
+              <View style={[
+                styles.radio,
+                { borderColor: colors.border },
+                isSelected && { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primary },
+              ]}>
+                {isSelected && <View style={[styles.radioDot, { backgroundColor: colors.buttonPrimaryText }]} />}
               </View>
 
               {/* Texte */}
               <View style={styles.textBlock}>
-                <Text style={[styles.label, isSelected && styles.labelSelected]}>
+                <Text style={[styles.label, { color: isSelected ? colors.primary : colors.text }]}>
                   {opt.label}
                 </Text>
-                <Text style={[styles.desc, isSelected && styles.descSelected]}>
+                <Text style={[styles.desc, { color: colors.textSecondary }]}>
                   {opt.desc}
                 </Text>
               </View>
@@ -104,10 +111,10 @@ export function StepMousse({ onSelect, selected }: Props) {
 
               {/* Barres + niveau */}
               <View style={styles.rightCol}>
-                <Bars filled={opt.filledBars} isSelected={isSelected} />
+                <Bars filled={opt.filledBars} isSelected={isSelected} colors={colors} />
                 <View style={styles.levelRow}>
-                  <Drops count={opt.drops} isSelected={isSelected} />
-                  <Text style={[styles.levelLabel, isSelected && styles.levelLabelSelected]}>
+                  <Drops count={opt.drops} isSelected={isSelected} colors={colors} />
+                  <Text style={[styles.levelLabel, { color: isSelected ? colors.primary : colors.textSecondary }]}>
                     {opt.level}
                   </Text>
                 </View>
@@ -119,13 +126,13 @@ export function StepMousse({ onSelect, selected }: Props) {
 
       {/* Infos bas de page */}
       <View style={styles.footer}>
-        <View style={styles.footerCard}>
-          <Text style={styles.footerKey}>TENSIOACTIFS</Text>
-          <Text style={styles.footerVal}>Bio-dégradables</Text>
+        <View style={[styles.footerCard, { backgroundColor: colors.background }]}>
+          <Text style={[styles.footerKey, { color: colors.textSecondary }]}>TENSIOACTIFS</Text>
+          <Text style={[styles.footerVal, { color: colors.primary }]}>Bio-dégradables</Text>
         </View>
-        <View style={styles.footerCard}>
-          <Text style={styles.footerKey}>POUVOIR LAVANT</Text>
-          <Text style={styles.footerVal}>Optimisé pH 5.5</Text>
+        <View style={[styles.footerCard, { backgroundColor: colors.background }]}>
+          <Text style={[styles.footerKey, { color: colors.textSecondary }]}>POUVOIR LAVANT</Text>
+          <Text style={[styles.footerVal, { color: colors.primary }]}>Optimisé pH 5.5</Text>
         </View>
       </View>
     </View>
@@ -140,9 +147,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 36,
-    color: '#6c2f00',
     textAlign: 'center',
     letterSpacing: -0.9,
     lineHeight: 45,
@@ -150,11 +156,9 @@ const styles = StyleSheet.create({
 
   // Groupe
   group: {
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(218,194,182,0.2)',
-    shadowColor: '#6c2f00',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 12,
@@ -184,36 +188,29 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#dac2b6',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
-  radioSelected: { borderColor: '#6c2f00', borderWidth: 2, backgroundColor: '#6c2f00' },
   radioDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#ffffff',
   },
 
   textBlock: { flex: 1 },
   label: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#1a1c1b',
     lineHeight: 24,
   },
-  labelSelected: { color: '#6c2f00' },
   desc: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#54433a',
     marginTop: 4,
     lineHeight: 16,
     opacity: 0.7,
   },
-  descSelected: { opacity: 0.7 },
 
   // Badge classique — only bottom corners rounded
   classicBadge: {
@@ -227,7 +224,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   classicText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 8,
     color: '#ffffff',
     letterSpacing: 0.8,
@@ -261,12 +258,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   levelLabel: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 8,
-    color: '#877369',
     letterSpacing: 0.5,
   },
-  levelLabelSelected: { color: '#6c2f00' },
 
   // Footer
   footer: {
@@ -275,7 +270,6 @@ const styles = StyleSheet.create({
   },
   footerCard: {
     flex: 1,
-    backgroundColor: '#f4f4f2',
     borderRadius: 12,
     padding: 17,
     borderWidth: 1,
@@ -283,16 +277,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   footerKey: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 10,
-    color: '#877369',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   footerVal: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#6c2f00',
     lineHeight: 20,
   },
 })

@@ -1,6 +1,8 @@
 import { View, Text, TouchableOpacity, Image, StyleSheet, Dimensions } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { BodyZone } from '@/types'
 
 interface Props {
@@ -26,9 +28,10 @@ const OPTIONS: { value: BodyZone; label: string }[] = [
 ]
 
 export function StepZone({ onSelect, selected }: Props) {
+  const colors = useColors()
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Zone du savon</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.primary }]}>Zone du savon</Text>
       <View style={styles.grid}>
         {OPTIONS.map(opt => {
           const isSelected = selected === opt.value
@@ -38,7 +41,7 @@ export function StepZone({ onSelect, selected }: Props) {
               style={[
                 styles.card,
                 { width: CARD_SIZE, height: CARD_SIZE * 1.25 },
-                isSelected && styles.cardSelected,
+                isSelected && { borderWidth: 2, borderColor: colors.primary },
               ]}
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.88}
@@ -60,8 +63,8 @@ export function StepZone({ onSelect, selected }: Props) {
 
               {/* Selected checkmark */}
               {isSelected && (
-                <View style={styles.checkmark}>
-                  <Ionicons name="checkmark-circle" size={25} color="#ffffff" />
+                <View style={[styles.checkmark, { backgroundColor: colors.primary }]}>
+                  <Ionicons name="checkmark-circle" size={25} color={colors.buttonPrimaryText} />
                 </View>
               )}
             </TouchableOpacity>
@@ -75,14 +78,12 @@ export function StepZone({ onSelect, selected }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fafaf8',
     paddingHorizontal: 24,
     paddingTop: 16,
   },
   title: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 36,
-    color: '#6c2f00',
     textAlign: 'center',
     marginBottom: 24,
     letterSpacing: -0.9,
@@ -98,12 +99,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  cardSelected: {
-    borderWidth: 2,
-    borderColor: '#6c2f00',
-  },
   zoneLabel: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
+    fontFamily: Fonts.headingSemiBold,
     fontSize: 18,
     color: '#ffffff',
     position: 'absolute',
@@ -117,7 +114,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#6c2f00',
     justifyContent: 'center',
     alignItems: 'center',
   },

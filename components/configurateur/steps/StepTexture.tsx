@@ -1,5 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { Texture } from '@/types'
 
 interface Props {
@@ -31,8 +33,8 @@ const OPTIONS: {
   },
 ]
 
-function TextureIcon({ value, isSelected }: { value: Texture; isSelected: boolean }) {
-  const iconColor = isSelected ? '#6c2f00' : '#a09080'
+function TextureIcon({ value, isSelected, colors }: { value: Texture; isSelected: boolean; colors: ReturnType<typeof import('@/constants/colors').useColors> }) {
+  const iconColor = isSelected ? colors.primary : colors.textSecondary
   if (value === 'lisse') {
     return (
       <View style={styles.iconCircle}>
@@ -63,9 +65,10 @@ function TextureIcon({ value, isSelected }: { value: Texture; isSelected: boolea
 }
 
 export function StepTexture({ onSelect, selected }: Props) {
+  const colors = useColors()
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Votre texture</Text>
+      <Text style={[styles.title, { color: colors.primary }]}>Votre texture</Text>
 
       <View style={styles.list}>
         {OPTIONS.map(opt => {
@@ -73,7 +76,11 @@ export function StepTexture({ onSelect, selected }: Props) {
           return (
             <TouchableOpacity
               key={opt.value}
-              style={[styles.card, isSelected && styles.cardSelected]}
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                isSelected && { borderColor: colors.primary, shadowColor: colors.primary },
+              ]}
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.8}
               accessibilityRole="button"
@@ -85,20 +92,20 @@ export function StepTexture({ onSelect, selected }: Props) {
                 </View>
               )}
 
-              <TextureIcon value={opt.value} isSelected={isSelected} />
+              <TextureIcon value={opt.value} isSelected={isSelected} colors={colors} />
 
               <View style={styles.info}>
                 <View style={styles.labelRow}>
-                  <Text style={[styles.label, isSelected && styles.labelSelected]}>
+                  <Text style={[styles.label, { color: colors.primary }]}>
                     {opt.label}
                   </Text>
                   {isSelected ? (
-                    <Ionicons name="checkmark-circle" size={16} color="#6c2f00" />
+                    <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
                   ) : (
-                    <View style={styles.radio} />
+                    <View style={[styles.radio, { borderColor: colors.border }]} />
                   )}
                 </View>
-                <Text style={styles.desc}>{opt.desc}</Text>
+                <Text style={[styles.desc, { color: colors.textSecondary }]}>{opt.desc}</Text>
               </View>
             </TouchableOpacity>
           )
@@ -115,9 +122,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   title: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 36,
-    color: '#6c2f00',
     textAlign: 'center',
     letterSpacing: -0.9,
     lineHeight: 45,
@@ -130,18 +136,12 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 21,
     gap: 20,
     borderWidth: 1,
-    borderColor: '#e8e8e6',
     position: 'relative',
     overflow: 'visible',
-  },
-  cardSelected: {
-    borderColor: '#8b4513',
-    shadowColor: '#8b4513',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 1,
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   badgeText: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: Fonts.labelSemiBold,
     fontSize: 9,
     color: '#ffffff',
     letterSpacing: 0.9,
@@ -216,19 +216,14 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   label: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#6c2f00',
     lineHeight: 24,
     flex: 1,
   },
-  labelSelected: {
-    color: '#6c2f00',
-  },
   desc: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#737373',
     lineHeight: 20,
   },
 
@@ -237,7 +232,6 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: '#d4c4b0',
     flexShrink: 0,
   },
 })

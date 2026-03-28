@@ -1,4 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 
 interface Props {
   step: number
@@ -7,17 +9,18 @@ interface Props {
 }
 
 export function WizardProgress({ step, totalSteps, label }: Props) {
+  const colors = useColors()
   const pct = (step / totalSteps) * 100
   const stepLabel = label ?? `ÉTAPE ${String(step).padStart(2, '0')}`
 
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <Text style={styles.stepLabel}>{stepLabel}</Text>
-        <Text style={styles.counter}>{step} / {totalSteps}</Text>
+        <Text style={[styles.stepLabel, { color: colors.textSecondary }]}>{stepLabel}</Text>
+        <Text style={[styles.counter, { color: colors.textSecondary }]}>{step} / {totalSteps}</Text>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct}%` as any }]} />
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <View style={[styles.fill, { width: `${pct}%` as any, backgroundColor: colors.primary }]} />
       </View>
     </View>
   )
@@ -36,26 +39,22 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   stepLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 12,
     letterSpacing: 2.4,
     textTransform: 'uppercase',
-    color: '#54433a',
   },
   counter: {
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 12,
-    color: 'rgba(84,67,58,0.6)',
   },
   track: {
     height: 2,
     borderRadius: 9999,
-    backgroundColor: '#e8e8e6',
     overflow: 'hidden',
   },
   fill: {
     height: 2,
     borderRadius: 9999,
-    backgroundColor: '#6c2f00',
   },
 })
