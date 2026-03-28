@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { useColors } from '@/constants/colors'
+import { Typography, Fonts } from '@/constants/typography'
 import type { SoapShape } from '@/types'
 
 interface Props { onSelect: (shape: SoapShape) => void }
@@ -15,32 +16,86 @@ export function StepForme({ onSelect }: Props) {
   const colors = useColors()
   return (
     <View style={styles.container}>
-      <Text style={[styles.question, { color: colors.text }]}>Quelle forme ?</Text>
-      {OPTIONS.map(opt => (
-        <TouchableOpacity
-          key={opt.value}
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          onPress={() => onSelect(opt.value)}
-          accessibilityRole="button"
-          accessibilityLabel={`${opt.label} — ${opt.desc}`}
-        >
-          <Text style={styles.emoji}>{opt.emoji}</Text>
-          <View style={styles.info}>
+      <Text style={[styles.title, { color: colors.primary }]}>Forme du savon</Text>
+      <View style={styles.grid}>
+        {OPTIONS.map(opt => (
+          <TouchableOpacity
+            key={opt.value}
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                shadowColor: colors.text,
+              },
+            ]}
+            onPress={() => onSelect(opt.value)}
+            accessibilityRole="button"
+            accessibilityLabel={`${opt.label} — ${opt.desc}`}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.emojiContainer, { backgroundColor: colors.accent }]}>
+              <Text style={styles.emoji}>{opt.emoji}</Text>
+            </View>
             <Text style={[styles.label, { color: colors.text }]}>{opt.label}</Text>
-            <Text style={[styles.desc, { color: colors.textSecondary }]}>{opt.desc}</Text>
-          </View>
-        </TouchableOpacity>
-      ))}
+            <Text style={[styles.desc, { color: colors.textTertiary }]} numberOfLines={2}>
+              {opt.desc}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
-  question: { fontSize: 26, fontWeight: 'bold', marginBottom: 32, textAlign: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 16, borderWidth: 2, marginBottom: 12 },
-  emoji: { fontSize: 32, width: 40, textAlign: 'center' },
-  info: { flex: 1 },
-  label: { fontSize: 17, fontWeight: '600' },
-  desc: { fontSize: 13, marginTop: 2 },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  title: {
+    ...Typography.wizardTitle,
+    marginBottom: 28,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  card: {
+    width: '47%',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  emojiContainer: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  emoji: {
+    fontSize: 26,
+  },
+  label: {
+    fontFamily: Fonts.headingSemiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  desc: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 11,
+    marginTop: 4,
+    textAlign: 'center',
+    lineHeight: 15,
+  },
 })

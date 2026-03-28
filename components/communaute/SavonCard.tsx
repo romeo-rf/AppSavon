@@ -1,28 +1,93 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
+import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg'
 import { useRouter } from 'expo-router'
-import type { Soap } from '@/types'
+import { Ionicons } from '@expo/vector-icons'
+import type { Soap, RecetteIngredient } from '@/types'
+
+const CARD_IMG_W = 200
+const CARD_IMG_H = 200
+
+function MiniFlacon({ soap }: { soap: Soap }) {
+  const isLiquide = soap.format === 'liquide'
+  const W = CARD_IMG_W
+  const H = CARD_IMG_H
+
+  const bottlePath = `M ${W * 0.35} 0 L ${W * 0.65} 0 L ${W * 0.65} ${H * 0.15} L ${W} ${H * 0.25} L ${W} ${H} L 0 ${H} L 0 ${H * 0.25} L ${W * 0.35} ${H * 0.15} Z`
+
+  let currentY = 0
+  const couches = [...soap.ingredients].reverse().map((item: RecetteIngredient) => {
+    const height = Math.max(6, (item.pct / 100) * H)
+    const y = currentY
+    currentY += height
+    return { item, y, height }
+  })
+
+  return (
+    <Svg width={W} height={H} accessibilityLabel="Visualisation des ingrédients">
+      <Defs>
+        <ClipPath id={`clip-${soap.id}`}>
+          {isLiquide
+            ? <Path d={bottlePath} />
+            : <Rect x={0} y={0} width={W} height={H} />
+          }
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#clip-${soap.id})`}>
+        {couches.map(({ item, y, height }) => (
+          <Rect
+            key={item.ingredient.id}
+            x={0} y={y} width={W} height={height}
+            fill={item.ingredient.color_hex}
+            opacity={0.9}
+          />
+        ))}
+        {couches.length === 0 && (
+          <Rect x={0} y={0} width={W} height={H} fill={soap.color ?? '#c4a882'} opacity={0.3} />
+        )}
+      </G>
+    </Svg>
+  )
+}
 
 interface Props { soap: Soap }
 
 export function SavonCard({ soap }: Props) {
   const router = useRouter()
+
   return (
     <TouchableOpacity
       style={styles.card}
       onPress={() => router.push(`/savon/${soap.id}`)}
+      activeOpacity={0.9}
       accessibilityRole="button"
       accessibilityLabel={`Savon ${soap.name} par ${soap.profiles?.username ?? 'anonyme'}`}
     >
-      <View style={[styles.preview, { backgroundColor: soap.color ?? '#F5F0E8' }]} />
-      <View style={styles.info}>
+      {/* Image header */}
+      <View style={[styles.imageHeader, { backgroundColor: soap.color ?? '#c4a882' }]}>
+        {soap.image_url ? (
+          <Image
+            source={{ uri: soap.image_url }}
+            style={styles.soapImage}
+            resizeMode="contain"
+          />
+        ) : (
+          <MiniFlacon soap={soap} />
+        )}
+      </View>
+
+      {/* Footer info */}
+      <View style={styles.footer}>
         <Text style={styles.name} numberOfLines={1}>{soap.name}</Text>
-        <Text style={styles.author}>@{soap.profiles?.username ?? '...'}</Text>
-        <View style={styles.tags}>
-          <Text style={styles.tag}>{soap.format}</Text>
-          <Text style={styles.tag}>{soap.body_zone}</Text>
-        </View>
-        <View style={styles.meta}>
-          <Text style={styles.forks}>🔁 {soap.fork_count}</Text>
+        <Text style={styles.username}>@{soap.profiles?.username ?? '...'}</Text>
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Ionicons name="heart" size={11} color="#54433a" />
+            <Text style={styles.statText}>{soap.like_count ?? 0}</Text>
+          </View>
+          <View style={styles.stat}>
+            <Ionicons name="git-branch-outline" size={11} color="#54433a" />
+            <Text style={styles.statText}>{soap.fork_count}</Text>
+          </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -30,14 +95,56 @@ export function SavonCard({ soap }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, marginBottom: 12, overflow: 'hidden', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
-  preview: { width: 80, height: 90 },
-  info: { flex: 1, padding: 12 },
-  name: { fontWeight: 'bold', fontSize: 16 },
-  author: { color: '#888', fontSize: 12, marginTop: 2 },
-  tags: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  tag: { fontSize: 11, backgroundColor: '#F5ECD0', color: '#8B4513', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
-  meta: { flexDirection: 'row', gap: 12, marginTop: 6 },
-  likes: { fontSize: 13 },
-  forks: { fontSize: 13 },
+  card: {
+    width: 200,
+    height: 285.5,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    shadowColor: '#1a1c1b',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 20,
+    elevation: 2,
+  },
+  imageHeader: {
+    height: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soapImage: {
+    width: '100%',
+    height: '100%',
+  },
+  footer: {
+    padding: 12,
+    gap: 2,
+  },
+  name: {
+    fontFamily: 'PlusJakartaSans_700Bold',
+    fontSize: 14,
+    color: '#1a1c1b',
+    lineHeight: 20,
+  },
+  username: {
+    fontFamily: 'Manrope_500Medium',
+    fontSize: 10,
+    color: '#615e58',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 4,
+  },
+  stat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  statText: {
+    fontFamily: 'Manrope_600SemiBold',
+    fontSize: 11,
+    color: '#54433a',
+  },
 })

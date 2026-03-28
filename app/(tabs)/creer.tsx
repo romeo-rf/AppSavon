@@ -17,12 +17,31 @@ import { StepTexture } from '@/components/configurateur/steps/StepTexture'
 import { StepMousse } from '@/components/configurateur/steps/StepMousse'
 import { StepForme } from '@/components/configurateur/steps/StepForme'
 import { deriveColor, deriveScent } from '@/lib/recette-utils'
+import { WizardHeader } from '@/components/ui/WizardHeader'
+import { WizardProgress } from '@/components/configurateur/WizardProgress'
+import { PrimaryButton } from '@/components/ui/PrimaryButton'
 import type { SoapFormat, SoapShape, BodyZone, SkinType, SkinTypeCheveux, Problem, Texture, Mousse, Ingredient } from '@/types'
 
 type WizardStep =
   | 'format' | 'zone' | 'peau' | 'probleme'
   | 'texture' | 'mousse'
   | 'forme' | 'flacon'
+
+// Map each wizard step to a 1-based index for the progress bar
+const STEP_INDEX: Record<WizardStep, number> = {
+  format: 1,
+  zone: 2,
+  peau: 3,
+  probleme: 4,
+  texture: 5,
+  mousse: 6,
+  forme: 7,
+  flacon: 8,
+}
+const TOTAL_STEPS = 8
+
+// Steps that accept a tap-to-advance (i.e. selection auto-advances, no explicit CTA needed)
+const AUTO_ADVANCE_STEPS: WizardStep[] = ['format', 'zone', 'peau', 'probleme', 'texture', 'mousse', 'forme']
 
 export default function CreerScreen() {
   const colors = useColors()
@@ -34,6 +53,7 @@ export default function CreerScreen() {
   const [step, setStep] = useState<WizardStep>('format')
   const [format, setFormat] = useState<SoapFormat | null>(null)
   const [zone, setZone] = useState<BodyZone | null>(null)
+  const [soapName, setSoapName] = useState('Mon savon')
   const [allIngredients, setAllIngredients] = useState<Ingredient[]>([])
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -131,7 +151,7 @@ export default function CreerScreen() {
     setSaving(true)
     const { data, error } = await supabase.from('soaps').insert({
       user_id: session.user.id,
-      name: 'Mon savon',
+      name: soapName || 'Mon savon',
       mode: recette.mode,
       format: recette.format,
       body_zone: recette.body_zone,
@@ -153,7 +173,7 @@ export default function CreerScreen() {
 
   const handlePartager = async () => {
     if (!recette || recette.ingredients.length === 0) return
-    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: 'Mon savon' } })
+    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName || 'Mon savon' } })
   }
 
   const handleRecommencer = () => {
@@ -161,6 +181,7 @@ export default function CreerScreen() {
     reset()
     setFormat(null)
     setZone(null)
+    setSoapName('Mon savon')
     setStep('format')
   }
 
@@ -175,56 +196,130 @@ export default function CreerScreen() {
     if (p) goTo(p)
   }
 
+  const isAutoAdvance = AUTO_ADVANCE_STEPS.includes(step)
+  const showStickyButton = step === 'flacon'
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      {step === 'flacon' ? (
+        <WizardHeader onBack={handleRecommencer} showBack />
+      ) : (
+        <WizardHeader onBack={canGoBack ? handleBack : undefined} showBack={canGoBack} />
+      )}
+
+      {/* Progress bar — hidden on flacon (final step) */}
+      {step !== 'flacon' && (
+        <WizardProgress
+          step={STEP_INDEX[step]}
+          totalSteps={TOTAL_STEPS}
+        />
+      )}
+
+      {/* Step content */}
       <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
         {step === 'format' && <StepFormat onSelect={handleFormat} />}
         {step === 'zone' && <StepZone onSelect={handleZone} />}
         {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} />}
         {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} />}
-        {step === 'texture' && <StepTexture onSelect={handleTexture} />}
-        {step === 'mousse' && <StepMousse onSelect={handleMousse} />}
+        {step === 'texture' && <StepTexture onSelect={handleTexture} selected={recette?.texture} />}
+        {step === 'mousse' && <StepMousse onSelect={handleMousse} selected={recette?.mousse} />}
         {step === 'forme' && <StepForme onSelect={handleForme} />}
 
         {step === 'flacon' && recette && (
-          <ScrollView contentContainerStyle={styles.flaconContent}>
+          <ScrollView
+            contentContainerStyle={styles.flaconContent}
+            showsVerticalScrollIndicator={false}
+          >
             <Flacon
               recette={recette}
+              soapName={soapName}
+              onNameChange={setSoapName}
               onPress={() => setBottomSheetVisible(true)}
               allIngredients={allIngredients}
             />
-            <View style={styles.actions}>
+
+            {/* Chips résumé format / texture / mousse */}
+            <View style={styles.chipsRow}>
+              <View style={[styles.chip, { backgroundColor: colors.primary + '20' }]}>
+                <Text style={[styles.chipText, { color: colors.primary }]}>
+                  {recette.format === 'liquide' ? '🧴 Liquide' : '🧼 Solide'}
+                </Text>
+              </View>
+              {recette.texture ? (
+                <View style={[styles.chip, { backgroundColor: colors.primary + '20' }]}>
+                  <Text style={[styles.chipText, { color: colors.primary }]}>{recette.texture}</Text>
+                </View>
+              ) : null}
+              {recette.mousse ? (
+                <View style={[styles.chip, { backgroundColor: colors.primary + '20' }]}>
+                  <Text style={[styles.chipText, { color: colors.primary }]}>{recette.mousse}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Composition */}
+            {recette.ingredients.length > 0 && (
+              <View style={styles.compositionCard}>
+                <Text style={[styles.compositionTitle, { color: colors.text }]}>Composition</Text>
+                {[...recette.ingredients]
+                  .sort((a, b) => b.pct - a.pct)
+                  .map(item => (
+                    <View key={item.ingredient.id} style={styles.ingredientRow}>
+                      <View style={[styles.ingredientDot, { backgroundColor: item.ingredient.color_hex }]} />
+                      <View style={styles.ingredientInfo}>
+                        <Text style={[styles.ingredientName, { color: colors.text }]}>{item.ingredient.name}</Text>
+                        {item.ingredient.description ? (
+                          <Text style={styles.ingredientDesc} numberOfLines={1}>{item.ingredient.description}</Text>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.ingredientPct, { color: colors.primary }]}>{item.pct}%</Text>
+                    </View>
+                  ))}
+                <TouchableOpacity
+                  style={styles.addIngredientBtn}
+                  onPress={() => setBottomSheetVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ajouter un ingrédient"
+                >
+                  <Text style={[styles.addIngredientText, { color: colors.primary }]}>+ Ajouter un ingrédient</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Partager action (secondary) */}
+            <View style={styles.secondaryActionRow}>
               <TouchableOpacity
-                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
-                onPress={handleCommander}
-                disabled={saving}
-                accessibilityRole="button"
-                accessibilityLabel="Commander ce savon"
-              >
-                {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>🛒 Commander</Text>}
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.secondaryBtn, { borderColor: colors.primary }]}
+                style={[styles.secondaryBtn, {
+                  borderColor: recette.ingredients.length === 0 ? '#C8B8AA' : colors.primary,
+                }]}
                 onPress={handlePartager}
+                disabled={recette.ingredients.length === 0}
                 accessibilityRole="button"
                 accessibilityLabel="Partager ce savon"
               >
-                <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>🌍 Partager</Text>
+                <Text style={[styles.secondaryBtnText, {
+                  color: recette.ingredients.length === 0 ? '#C8B8AA' : colors.primary,
+                }]}>Partager</Text>
               </TouchableOpacity>
             </View>
+
+            {/* Bottom spacer so content clears the sticky button */}
+            <View style={styles.stickySpacerBottom} />
           </ScrollView>
         )}
       </Animated.View>
 
-      {canGoBack && step !== 'flacon' && (
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button">
-          <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>← Retour</Text>
-        </TouchableOpacity>
-      )}
-      {step === 'flacon' && (
-        <TouchableOpacity style={styles.backBtn} onPress={handleRecommencer} accessibilityRole="button">
-          <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>↩ Recommencer</Text>
-        </TouchableOpacity>
+      {/* Sticky CTA button — shown on flacon step */}
+      {showStickyButton && (
+        <View style={styles.stickyButtonContainer}>
+          <PrimaryButton
+            label="Commander"
+            onPress={handleCommander}
+            disabled={saving || !recette || recette.ingredients.length === 0}
+            loading={saving}
+          />
+        </View>
       )}
 
       {recette && (
@@ -241,12 +336,57 @@ export default function CreerScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   stepContainer: { flex: 1 },
-  flaconContent: { paddingBottom: 40 },
-  primaryBtn: { marginHorizontal: 24, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 12 },
-  primaryBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  secondaryBtn: { marginHorizontal: 24, borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 8, borderWidth: 2 },
+  flaconContent: { paddingBottom: 16 },
+
+  // Chips résumé
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, marginBottom: 16 },
+  chip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
+  chipText: { fontSize: 12, fontWeight: '600', textTransform: 'capitalize' },
+
+  // Composition card
+  compositionCard: {
+    marginHorizontal: 20,
+    marginBottom: 20,
+    backgroundColor: '#FFFDF9',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#EDE8E0',
+  },
+  compositionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  ingredientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0EDE8',
+  },
+  ingredientDot: { width: 12, height: 12, borderRadius: 6 },
+  ingredientInfo: { flex: 1 },
+  ingredientName: { fontSize: 14, fontWeight: '600' },
+  ingredientDesc: { fontSize: 11, color: '#999', marginTop: 2 },
+  ingredientPct: { fontSize: 14, fontWeight: '700', minWidth: 36, textAlign: 'right' },
+  addIngredientBtn: { marginTop: 10, alignItems: 'center', paddingVertical: 8 },
+  addIngredientText: { fontSize: 14, fontWeight: '600' },
+
+  // Secondary action row (partager)
+  secondaryActionRow: { paddingHorizontal: 20, marginBottom: 12 },
+  secondaryBtn: { borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 2 },
   secondaryBtnText: { fontWeight: 'bold', fontSize: 16 },
-  actions: {},
-  backBtn: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
-  backBtnText: { fontSize: 15 },
+
+  // Spacer so content clears the sticky button
+  stickySpacerBottom: { height: 120 },
+
+  // Sticky CTA
+  stickyButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 32,
+    paddingBottom: 32,
+    paddingTop: 16,
+    backgroundColor: '#fafaf8',
+  },
 })

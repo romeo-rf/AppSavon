@@ -14,33 +14,98 @@ export function ChoixTaille({ size, onSelect }: Props) {
     <View>
       <Text style={styles.label}>Choisissez la taille</Text>
       <View style={styles.row}>
-        {SIZES.map(s => (
-          <TouchableOpacity
-            key={s.value}
-            style={[styles.card, size === s.value && styles.cardActive]}
-            onPress={() => onSelect(s.value)}
-            accessibilityRole="button"
-            accessibilityLabel={`Taille ${s.label}, ${s.desc}, ${s.price} euros`}
-          >
-            <Text style={[styles.size, size === s.value && styles.sizeActive]}>{s.label}</Text>
-            <Text style={[styles.desc, size === s.value && styles.descActive]}>{s.desc}</Text>
-            <Text style={[styles.price, size === s.value && styles.priceActive]}>{s.price}€</Text>
-          </TouchableOpacity>
-        ))}
+        {SIZES.map(s => {
+          const isActive = size === s.value
+          return (
+            <TouchableOpacity
+              key={s.value}
+              style={[
+                styles.pill,
+                isActive ? styles.pillActive : styles.pillInactive,
+              ]}
+              onPress={() => onSelect(s.value)}
+              accessibilityRole="button"
+              accessibilityLabel={`Taille ${s.label}, ${s.desc}, ${s.price} euros`}
+              accessibilityState={{ selected: isActive }}
+            >
+              <Text style={[
+                styles.pillSize,
+                isActive ? styles.pillTextActive : styles.pillTextInactive,
+              ]}>
+                {s.label}
+              </Text>
+              <Text style={[
+                styles.pillDesc,
+                isActive ? styles.pillTextActive : styles.pillDescInactive,
+              ]}>
+                {s.desc}
+              </Text>
+              <Text style={[
+                styles.pillPrice,
+                isActive ? styles.pillTextActive : styles.pillPriceInactive,
+              ]}>
+                {s.price} €
+              </Text>
+            </TouchableOpacity>
+          )
+        })}
       </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 16, fontWeight: '600', marginBottom: 12 },
+  label: {
+    fontFamily: 'PlusJakartaSans_700Bold',
+    fontSize: 16,
+    marginBottom: 12,
+    color: '#1a1c1b',
+  },
   row: { flexDirection: 'row', gap: 12 },
-  card: { flex: 1, borderWidth: 2, borderColor: '#E0D8D0', borderRadius: 12, padding: 16, alignItems: 'center', backgroundColor: '#fff' },
-  cardActive: { borderColor: '#8B4513', backgroundColor: '#FDF5EE' },
-  size: { fontSize: 22, fontWeight: 'bold', color: '#555' },
-  sizeActive: { color: '#8B4513' },
-  desc: { color: '#888', fontSize: 12, marginTop: 4 },
-  descActive: { color: '#8B4513' },
-  price: { fontSize: 16, fontWeight: '600', color: '#555', marginTop: 8 },
-  priceActive: { color: '#8B4513' },
+
+  // Pill base
+  pill: {
+    flex: 1,
+    borderRadius: 9999,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  pillActive: {
+    backgroundColor: '#6c2f00',
+  },
+  pillInactive: {
+    backgroundColor: '#e7e2da',
+  },
+
+  // Textes
+  pillSize: {
+    fontFamily: 'Manrope_700Bold',
+    fontSize: 18,
+  },
+  pillDesc: {
+    fontFamily: 'Manrope_500Medium',
+    fontSize: 11,
+  },
+  pillPrice: {
+    fontFamily: 'Manrope_700Bold',
+    fontSize: 13,
+    marginTop: 2,
+  },
+
+  // Couleurs actif / inactif
+  pillTextActive: {
+    color: '#ffffff',
+  },
+  pillTextInactive: {
+    color: '#494741',
+  },
+  pillDescInactive: {
+    color: '#877369',
+  },
+  pillPriceInactive: {
+    color: '#494741',
+  },
 })

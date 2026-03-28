@@ -1,28 +1,61 @@
 import { View, Text, StyleSheet } from 'react-native'
-import { useColors } from '@/constants/colors'
 
 interface Props {
-  current: number
-  total: number
-  label: string
+  step: number
+  totalSteps: number
+  label?: string
 }
 
-export function WizardProgress({ current, total, label }: Props) {
-  const colors = useColors()
-  const pct = (current / total) * 100
+export function WizardProgress({ step, totalSteps, label }: Props) {
+  const pct = (step / totalSteps) * 100
+  const stepLabel = label ?? `ÉTAPE ${String(step).padStart(2, '0')}`
+
   return (
     <View style={styles.container}>
-      <View style={[styles.track, { backgroundColor: colors.border }]}>
-        <View style={[styles.fill, { width: `${pct}%` as any, backgroundColor: colors.primary }]} />
+      <View style={styles.row}>
+        <Text style={styles.stepLabel}>{stepLabel}</Text>
+        <Text style={styles.counter}>{step} / {totalSteps}</Text>
       </View>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${pct}%` as any }]} />
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 24, paddingTop: 52, paddingBottom: 8 },
-  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
-  label: { fontSize: 12, marginTop: 6, textAlign: 'center' },
+  container: {
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  stepLabel: {
+    fontFamily: 'Manrope_700Bold',
+    fontSize: 12,
+    letterSpacing: 2.4,
+    textTransform: 'uppercase',
+    color: '#54433a',
+  },
+  counter: {
+    fontFamily: 'Manrope_500Medium',
+    fontSize: 12,
+    color: 'rgba(84,67,58,0.6)',
+  },
+  track: {
+    height: 2,
+    borderRadius: 9999,
+    backgroundColor: '#e8e8e6',
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 2,
+    borderRadius: 9999,
+    backgroundColor: '#6c2f00',
+  },
 })

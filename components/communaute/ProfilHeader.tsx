@@ -1,55 +1,163 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { Profile } from '@/types'
 
 interface Props {
   profile: Profile
   soapCount: number
+  forkCount?: number
   onSignOut: () => void
   onSettings?: () => void
 }
 
-export function ProfilHeader({ profile, soapCount, onSignOut, onSettings }: Props) {
+export function ProfilHeader({ profile, soapCount, forkCount = 0, onSignOut, onSettings }: Props) {
+  const colors = useColors()
+
+  const initials = profile.username
+    ? profile.username.slice(0, 2).toUpperCase()
+    : '?'
+
   return (
-    <View style={styles.container}>
-      <View style={styles.avatar} accessibilityLabel={`Avatar de ${profile.username}`}>
-        <Text style={styles.avatarText}>{profile.username.charAt(0).toUpperCase()}</Text>
-      </View>
-      <Text style={styles.username}>@{profile.username}</Text>
-      <View style={styles.stats}>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>{soapCount}</Text>
-          <Text style={styles.statLabel}>Savons</Text>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+      {/* Top row: avatar + settings */}
+      <View style={styles.topRow}>
+        <View style={[styles.avatar, { backgroundColor: '#e7e2da' }]} accessibilityLabel={`Avatar de ${profile.username}`}>
+          <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
         </View>
-      </View>
-      {profile.skin_type && (
-        <Text style={styles.skinType}>Peau : {profile.skin_type}</Text>
-      )}
-      <View style={styles.headerActions}>
         {onSettings && (
-          <TouchableOpacity onPress={onSettings} style={styles.settingsBtn} accessibilityRole="button" accessibilityLabel="Paramètres">
-            <Text style={{ fontSize: 22 }}>⚙️</Text>
+          <TouchableOpacity
+            onPress={onSettings}
+            style={[styles.settingsBtn, { borderColor: colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Paramètres"
+          >
+            <Text style={[styles.settingsBtnText, { color: colors.textTertiary }]}>Paramètres</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity style={styles.signOutBtn} onPress={onSignOut} accessibilityRole="button" accessibilityLabel="Se déconnecter">
-          <Text style={styles.signOutText}>Se déconnecter</Text>
-        </TouchableOpacity>
       </View>
+
+      {/* Username */}
+      <Text style={[styles.username, { color: colors.text }]}>@{profile.username}</Text>
+
+      {/* Email */}
+      {profile.email ? (
+        <Text style={[styles.email, { color: colors.textSecondary }]}>{profile.email}</Text>
+      ) : null}
+
+      {/* Skin type bio line */}
+      {profile.skin_type ? (
+        <Text style={[styles.bio, { color: colors.textSecondary }]}>Peau {profile.skin_type}</Text>
+      ) : null}
+
+      {/* Stats row */}
+      <View style={[styles.statsRow, { borderTopColor: colors.border }]}>
+        <View style={styles.stat}>
+          <Text style={[styles.statValue, { color: colors.primary }]}>{soapCount}</Text>
+          <Text style={[styles.statLabel, { color: colors.textTertiary }]}>Savons créés</Text>
+        </View>
+        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.stat}>
+          <Text style={[styles.statValue, { color: colors.primary }]}>{forkCount}</Text>
+          <Text style={[styles.statLabel, { color: colors.textTertiary }]}>Forks reçus</Text>
+        </View>
+      </View>
+
+      {/* Sign out button */}
+      <TouchableOpacity
+        style={[styles.signOutBtn, { borderColor: colors.border }]}
+        onPress={onSignOut}
+        accessibilityRole="button"
+        accessibilityLabel="Se déconnecter"
+      >
+        <Text style={[styles.signOutText, { color: colors.textTertiary }]}>Se déconnecter</Text>
+      </TouchableOpacity>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', padding: 24, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#E0D8D0' },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#8B4513', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  avatarText: { color: '#fff', fontSize: 32, fontWeight: 'bold' },
-  username: { fontSize: 20, fontWeight: 'bold', marginBottom: 12 },
-  stats: { flexDirection: 'row', gap: 32, marginBottom: 8 },
-  stat: { alignItems: 'center' },
-  statValue: { fontSize: 22, fontWeight: 'bold', color: '#8B4513' },
-  statLabel: { fontSize: 12, color: '#888' },
-  skinType: { color: '#555', fontSize: 13, marginBottom: 12 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  settingsBtn: { padding: 4 },
-  signOutBtn: { paddingVertical: 8, paddingHorizontal: 24, borderRadius: 20, borderWidth: 1, borderColor: '#E0D8D0' },
-  signOutText: { color: '#888', fontSize: 14 },
+  container: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontFamily: Fonts.heading,
+    fontSize: 24,
+  },
+  settingsBtn: {
+    borderWidth: 1,
+    borderRadius: 9999,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  settingsBtnText: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 13,
+  },
+  username: {
+    fontFamily: Fonts.heading,
+    fontSize: 20,
+    marginBottom: 4,
+  },
+  email: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  bio: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 14,
+    marginBottom: 0,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    marginBottom: 16,
+  },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  statValue: {
+    fontFamily: Fonts.heading,
+    fontSize: 20,
+  },
+  statLabel: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 12,
+  },
+  statDivider: {
+    width: 1,
+    height: 32,
+    marginHorizontal: 8,
+  },
+  signOutBtn: {
+    borderWidth: 1,
+    borderRadius: 9999,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  signOutText: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 14,
+  },
 })
