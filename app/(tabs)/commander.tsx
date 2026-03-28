@@ -177,7 +177,7 @@ export default function CommanderScreen() {
 
             {/* Add new soap dashed button */}
             <TouchableOpacity
-              style={[styles.addBtn, { borderColor: '#dac2b6' }]}
+              style={[styles.addBtn, { borderColor: 'colors.border' }]}
               onPress={() => setAddModal(true)}
               accessibilityRole="button"
               accessibilityLabel="Ajouter un nouveau savon"
@@ -308,14 +308,14 @@ export default function CommanderScreen() {
               accessibilityLabel="Carte Bancaire"
               accessibilityState={{ selected: paymentMethod === 'card' }}
             >
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#ffdbc9' }]}>
+              <View style={[styles.paymentIconCircle, { backgroundColor: 'colors.accent' }]}>
                 <Ionicons name="card-outline" size={22} color={colors.primary} />
               </View>
               <View style={styles.paymentTextBlock}>
                 <Text style={[styles.paymentTitle, { color: colors.text }]}>Carte Bancaire</Text>
                 <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Visa, Mastercard, CB</Text>
               </View>
-              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'card' && { borderColor: colors.primary }]}>
+              <View style={[styles.radioOuter, { borderColor: 'colors.border' }, paymentMethod === 'card' && { borderColor: colors.primary }]}>
                 {paymentMethod === 'card' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
@@ -335,7 +335,7 @@ export default function CommanderScreen() {
                 <Text style={[styles.paymentTitle, { color: colors.text }]}>Apple Pay</Text>
                 <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Paiement instantané</Text>
               </View>
-              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'apple' && { borderColor: colors.primary }]}>
+              <View style={[styles.radioOuter, { borderColor: 'colors.border' }, paymentMethod === 'apple' && { borderColor: colors.primary }]}>
                 {paymentMethod === 'apple' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
@@ -355,7 +355,7 @@ export default function CommanderScreen() {
                 <Text style={[styles.paymentTitle, { color: colors.text }]}>PayPal</Text>
                 <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Compte PayPal</Text>
               </View>
-              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'paypal' && { borderColor: colors.primary }]}>
+              <View style={[styles.radioOuter, { borderColor: 'colors.border' }, paymentMethod === 'paypal' && { borderColor: colors.primary }]}>
                 {paymentMethod === 'paypal' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
@@ -404,7 +404,7 @@ export default function CommanderScreen() {
       {step > 1 && (
         <View style={[styles.backRow, { backgroundColor: colors.background, borderTopColor: 'rgba(218,194,182,0.2)' }]}>
           <TouchableOpacity
-            style={[styles.backBtn, { borderColor: '#dac2b6' }]}
+            style={[styles.backBtn, { borderColor: 'colors.border' }]}
             onPress={() => setStep((step - 1) as Step)}
             accessibilityRole="button"
             accessibilityLabel="Retour à l'étape précédente"
