@@ -95,28 +95,29 @@ export default function ProfilScreen() {
   // ── Not logged in ────────────────────────────────────────────────────────────
   if (!session || !profile) {
     return (
-      <View style={styles.noAuthRoot}>
+      <View style={[styles.noAuthRoot, { backgroundColor: colors.background }]}>
         {/* Top header */}
-        <View style={styles.appHeader}>
+        <View style={[styles.appHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
           <View style={styles.appHeaderLeft}>
-            <Ionicons name="leaf-outline" size={20} color="#6c2f00" />
-            <Text style={styles.appHeaderTitle}>Mon Beau Savon</Text>
+            <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+            <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
           </View>
-          <Ionicons name="settings-outline" size={20} color="#1a1c1b" />
+          <Ionicons name="settings-outline" size={20} color={colors.text} />
         </View>
 
         <View style={styles.noAuth}>
-          <View style={styles.noAuthAvatar}>
-            <Text style={styles.noAuthAvatarText}>?</Text>
+          <View style={[styles.noAuthAvatar, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.noAuthAvatarText, { color: colors.buttonPrimaryText }]}>?</Text>
           </View>
-          <Text style={styles.noAuthTitle}>Pas encore connecté ?</Text>
-          <Text style={styles.noAuthSub}>Créez un compte pour sauvegarder vos savons.</Text>
+          <Text style={[styles.noAuthTitle, { color: colors.text }]}>Pas encore connecté ?</Text>
+          <Text style={[styles.noAuthSub, { color: colors.textSecondary }]}>Créez un compte pour sauvegarder vos savons.</Text>
           <TouchableOpacity
-            style={styles.loginBtn}
+            style={[styles.loginBtn, { borderColor: colors.border }]}
             onPress={() => router.push('/auth/login')}
             accessibilityRole="button"
+            accessibilityLabel="Se connecter"
           >
-            <Text style={styles.loginBtnText}>Se connecter</Text>
+            <Text style={[styles.loginBtnText, { color: colors.primary }]}>Se connecter</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -152,13 +153,13 @@ export default function ProfilScreen() {
             styles.gridBadge,
             item.is_public
               ? { backgroundColor: '#dcfce7' }
-              : { backgroundColor: '#e7e5e4' },
+              : { backgroundColor: colors.filterPillInactive },
           ]}
         >
           <Text
             style={[
               styles.gridBadgeText,
-              item.is_public ? { color: '#15803d' } : { color: '#57534e' },
+              item.is_public ? { color: '#15803d' } : { color: colors.textSecondary },
             ]}
           >
             {item.is_public ? 'Public' : 'Privé'}
@@ -168,7 +169,7 @@ export default function ProfilScreen() {
         {/* Bottom overlay */}
         <View style={styles.gridOverlay}>
           <View style={styles.gridOverlayInner}>
-            <Text style={styles.gridSoapName} numberOfLines={2}>
+            <Text style={[styles.gridSoapName, { color: colors.primary }]} numberOfLines={2}>
               {item.name}
             </Text>
           </View>
@@ -179,13 +180,13 @@ export default function ProfilScreen() {
 
   // ── Order row ────────────────────────────────────────────────────────────────
   const renderOrderRow = ({ item }: { item: Order }) => (
-    <View style={styles.orderRow}>
+    <View style={[styles.orderRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View
         style={[styles.colorDot, { backgroundColor: item.soap?.color ?? '#F5F0E8' }]}
       />
       <View style={styles.orderInfo}>
-        <Text style={styles.orderName}>{item.soap?.name ?? '—'}</Text>
-        <Text style={styles.orderMeta}>
+        <Text style={[styles.orderName, { color: colors.text }]}>{item.soap?.name ?? '—'}</Text>
+        <Text style={[styles.orderMeta, { color: colors.textSecondary }]}>
           Taille {item.size} · {item.quantity} savon{item.quantity > 1 ? 's' : ''} ·{' '}
           {new Date(item.created_at).toLocaleDateString('fr-FR')}
         </Text>
@@ -201,19 +202,19 @@ export default function ProfilScreen() {
   const listData = (tab === 'commandes' ? orders : soaps) as Array<Soap | Order>
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* ── App header ── */}
-      <View style={styles.appHeader}>
+      <View style={[styles.appHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <View style={styles.appHeaderLeft}>
-          <Ionicons name="leaf-outline" size={20} color="#6c2f00" />
-          <Text style={styles.appHeaderTitle}>Mon Beau Savon</Text>
+          <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+          <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/parametres' as any)}
           accessibilityRole="button"
           accessibilityLabel="Paramètres"
         >
-          <Ionicons name="settings-outline" size={20} color="#1a1c1b" />
+          <Ionicons name="settings-outline" size={20} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -235,36 +236,40 @@ export default function ProfilScreen() {
             <View style={styles.profileSection}>
               {/* Avatar */}
               <View style={styles.avatarWrapper}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarInitials}>
+                <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.avatarInitials, { color: colors.buttonPrimaryText }]}>
                     {getInitials(profile.username)}
                   </Text>
                 </View>
                 {/* Edit badge */}
-                <View style={styles.editBadge}>
-                  <Ionicons name="pencil" size={9} color="#6c2f00" />
+                <View style={[styles.editBadge, { backgroundColor: colors.surface, borderColor: 'rgba(218,194,182,0.2)' }]}>
+                  <Ionicons name="pencil" size={9} color={colors.primary} />
                 </View>
               </View>
 
-              <Text style={styles.username}>@{profile.username}</Text>
-              <Text style={styles.email}>{profile.email}</Text>
+              <Text style={[styles.username, { color: colors.text }]}>@{profile.username}</Text>
+              <Text style={[styles.email, { color: colors.textSecondary }]}>{profile.email}</Text>
             </View>
 
             {/* ── Divider ── */}
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
             {/* ── Tabs bar ── */}
-            <View style={styles.tabsBar}>
+            <View style={[styles.tabsBar, { borderBottomColor: colors.border }]}>
               {TABS.map(t => (
                 <TouchableOpacity
                   key={t}
-                  style={[styles.tabItem, tab === t && styles.tabItemActive]}
+                  style={[styles.tabItem, tab === t && { borderBottomColor: colors.primary }]}
                   onPress={() => setTab(t)}
                   accessibilityRole="tab"
                   accessibilityLabel={TAB_LABELS[t]}
                   accessibilityState={{ selected: tab === t }}
                 >
-                  <Text style={[styles.tabLabel, tab === t && styles.tabLabelActive]}>
+                  <Text style={[
+                    styles.tabLabel,
+                    { color: colors.textSecondary },
+                    tab === t && { fontFamily: Fonts.heading, color: colors.primary, opacity: 1 },
+                  ]}>
                     {TAB_LABELS[t]}
                   </Text>
                 </TouchableOpacity>
@@ -272,13 +277,13 @@ export default function ProfilScreen() {
             </View>
 
             {loading && (
-              <ActivityIndicator style={{ marginTop: 40 }} color="#8b4513" />
+              <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
             )}
           </>
         }
         ListEmptyComponent={
           !loading ? (
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               {tab === 'commandes' ? 'Aucune commande' : 'Aucun savon dans cet onglet'}
             </Text>
           ) : null
@@ -296,7 +301,6 @@ export default function ProfilScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#f9f9f7',
   },
 
   // ── App header ───────────────────────────────────────────────────────────────
@@ -306,9 +310,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    backgroundColor: 'rgba(249,249,247,0.8)',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e0d8d0',
     zIndex: 10,
   },
   appHeaderLeft: {
@@ -319,7 +321,6 @@ const styles = StyleSheet.create({
   appHeaderTitle: {
     fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#6c2f00',
     letterSpacing: -0.45,
   },
 
@@ -337,14 +338,12 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#8b4513',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitials: {
     fontFamily: Fonts.heading,
     fontSize: 24,
-    color: '#ffffff',
   },
   editBadge: {
     position: 'absolute',
@@ -353,30 +352,25 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: 'rgba(218,194,182,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   username: {
     fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#1a1c1b',
     letterSpacing: -0.5,
     marginBottom: 4,
   },
   email: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 13,
-    color: '#54433a',
     opacity: 0.7,
   },
 
   // ── Divider ──────────────────────────────────────────────────────────────────
   divider: {
     height: 1,
-    backgroundColor: '#e0d8d0',
     opacity: 0.5,
   },
 
@@ -386,7 +380,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#e8e8e6',
   },
   tabItem: {
     flex: 1,
@@ -395,21 +388,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabItemActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: '#6c2f00',
-  },
   tabLabel: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 13,
-    color: '#54433a',
     opacity: 0.6,
-  },
-  tabLabelActive: {
-    fontFamily: Fonts.heading,
-    fontSize: 13,
-    color: '#8b4513',
-    opacity: 1,
   },
 
   // ── List ─────────────────────────────────────────────────────────────────────
@@ -422,7 +404,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 15,
-    color: '#54433a',
     textAlign: 'center',
     marginTop: 40,
     opacity: 0.7,
@@ -465,7 +446,6 @@ const styles = StyleSheet.create({
   gridSoapName: {
     fontFamily: Fonts.heading,
     fontSize: 13,
-    color: '#6c2f00',
     textAlign: 'center',
   },
 
@@ -473,12 +453,10 @@ const styles = StyleSheet.create({
   orderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#e0d8d0',
     gap: 10,
   },
   colorDot: {
@@ -493,12 +471,10 @@ const styles = StyleSheet.create({
   orderName: {
     fontFamily: Fonts.headingSemiBold,
     fontSize: 15,
-    color: '#1a1c1b',
   },
   orderMeta: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 12,
-    color: '#54433a',
     marginTop: 2,
   },
   statusBadge: {
@@ -516,7 +492,6 @@ const styles = StyleSheet.create({
   // ── Not logged in ─────────────────────────────────────────────────────────────
   noAuthRoot: {
     flex: 1,
-    backgroundColor: '#f9f9f7',
   },
   noAuth: {
     flex: 1,
@@ -529,7 +504,6 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#8b4513',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -537,24 +511,20 @@ const styles = StyleSheet.create({
   noAuthAvatarText: {
     fontFamily: Fonts.heading,
     fontSize: 28,
-    color: '#ffffff',
   },
   noAuthTitle: {
     fontFamily: Fonts.heading,
     fontSize: 22,
-    color: '#1a1c1b',
     textAlign: 'center',
   },
   noAuthSub: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 15,
-    color: '#54433a',
     textAlign: 'center',
     opacity: 0.7,
   },
   loginBtn: {
     borderWidth: 1,
-    borderColor: '#e0d8d0',
     borderRadius: 9999,
     paddingVertical: 14,
     paddingHorizontal: 40,
@@ -563,6 +533,5 @@ const styles = StyleSheet.create({
   loginBtnText: {
     fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#6c2f00',
   },
 })

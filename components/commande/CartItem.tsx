@@ -1,6 +1,8 @@
 import { View, Text, TouchableOpacity, Switch, TextInput, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useCartStore, getPrice } from '@/store/useCartStore'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { CartItem as CartItemType, SoapSize } from '@/types'
 
 interface Props { item: CartItemType }
@@ -8,6 +10,7 @@ interface Props { item: CartItemType }
 const SIZES: SoapSize[] = ['S', 'M', 'L']
 
 export function CartItem({ item }: Props) {
+  const colors = useColors()
   const { updateItem, removeItem } = useCartStore()
   const soap = item.soap
   if (!soap) return null
@@ -15,11 +18,11 @@ export function CartItem({ item }: Props) {
   const price = getPrice(soap, item.size) * item.quantity
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: 'rgba(218,194,182,0.3)' }]}>
       {/* TOP SECTION */}
       <View style={styles.topSection}>
         {/* Left: soap color swatch */}
-        <View style={styles.swatchContainer}>
+        <View style={[styles.swatchContainer, { backgroundColor: colors.filterPillInactive }]}>
           <View style={[styles.colorSwatch, { backgroundColor: soap.color ?? '#dac2b6' }]} />
         </View>
 
@@ -27,7 +30,7 @@ export function CartItem({ item }: Props) {
         <View style={styles.topRight}>
           {/* Name row with trash */}
           <View style={styles.nameRow}>
-            <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1} ellipsizeMode="tail">
               {soap.name}
             </Text>
             <TouchableOpacity
@@ -36,24 +39,24 @@ export function CartItem({ item }: Props) {
               accessibilityLabel="Supprimer du panier"
               style={styles.trashBtn}
             >
-              <Ionicons name="trash-outline" size={15} color="#877369" />
+              <Ionicons name="trash-outline" size={15} color={colors.textTertiary} />
             </TouchableOpacity>
           </View>
 
           {/* Tags row */}
           <View style={styles.tagsRow}>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>{soap.format}</Text>
+            <View style={[styles.chip, { backgroundColor: colors.filterPillInactive }]}>
+              <Text style={[styles.chipText, { color: colors.textSecondary }]}>{soap.format}</Text>
             </View>
             {soap.body_zone ? (
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>{soap.body_zone}</Text>
+              <View style={[styles.chip, { backgroundColor: colors.filterPillInactive }]}>
+                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{soap.body_zone}</Text>
               </View>
             ) : null}
           </View>
 
           {/* Price */}
-          <Text style={styles.price}>{price},00 €</Text>
+          <Text style={[styles.price, { color: colors.primary }]}>{price},00 €</Text>
         </View>
       </View>
 
@@ -61,18 +64,18 @@ export function CartItem({ item }: Props) {
       <View style={styles.middleSection}>
         {/* FORMAT column */}
         <View style={styles.middleCol}>
-          <Text style={styles.fieldLabel}>FORMAT</Text>
-          <View style={styles.sizeSelector}>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>FORMAT</Text>
+          <View style={[styles.sizeSelector, { backgroundColor: colors.filterPillInactive }]}>
             {SIZES.map(s => (
               <TouchableOpacity
                 key={s}
-                style={[styles.sizeBtn, item.size === s && styles.sizeBtnActive]}
+                style={[styles.sizeBtn, item.size === s && [styles.sizeBtnActive, { backgroundColor: colors.surface }]]}
                 onPress={() => updateItem(item.id, { size: s })}
                 accessibilityRole="button"
                 accessibilityLabel={`Taille ${s}`}
                 accessibilityState={{ selected: item.size === s }}
               >
-                <Text style={[styles.sizeBtnText, item.size === s && styles.sizeBtnTextActive]}>
+                <Text style={[styles.sizeBtnText, { color: colors.textSecondary }, item.size === s && { color: colors.primary }]}>
                   {s}
                 </Text>
               </TouchableOpacity>
@@ -82,42 +85,42 @@ export function CartItem({ item }: Props) {
 
         {/* QUANTITÉ column */}
         <View style={styles.middleCol}>
-          <Text style={styles.fieldLabel}>QUANTITÉ</Text>
-          <View style={styles.qtyCounter}>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>QUANTITÉ</Text>
+          <View style={[styles.qtyCounter, { backgroundColor: colors.filterPillInactive }]}>
             <TouchableOpacity
               style={styles.qtyBtn}
               onPress={() => updateItem(item.id, { quantity: Math.max(1, item.quantity - 1) })}
               accessibilityRole="button"
               accessibilityLabel="Diminuer la quantité"
             >
-              <Text style={styles.qtyBtnText}>−</Text>
+              <Text style={[styles.qtyBtnText, { color: colors.text }]}>−</Text>
             </TouchableOpacity>
-            <Text style={styles.qtyValue}>{item.quantity}</Text>
+            <Text style={[styles.qtyValue, { color: colors.text }]}>{item.quantity}</Text>
             <TouchableOpacity
               style={styles.qtyBtn}
               onPress={() => updateItem(item.id, { quantity: Math.min(4, item.quantity + 1) })}
               accessibilityRole="button"
               accessibilityLabel="Augmenter la quantité"
             >
-              <Text style={styles.qtyBtnText}>+</Text>
+              <Text style={[styles.qtyBtnText, { color: colors.text }]}>+</Text>
             </TouchableOpacity>
           </View>
         </View>
       </View>
 
       {/* BOTTOM SECTION */}
-      <View style={styles.bottomSection}>
+      <View style={[styles.bottomSection, { borderTopColor: 'rgba(218,194,182,0.2)' }]}>
         {/* Gift row */}
         <View style={styles.giftRow}>
           <View style={styles.giftLeft}>
-            <Ionicons name="gift-outline" size={15} color="#1a1c1b" />
-            <Text style={styles.giftLabel}>Offrir ce savon</Text>
+            <Ionicons name="gift-outline" size={15} color={colors.text} />
+            <Text style={[styles.giftLabel, { color: colors.text }]}>Offrir ce savon</Text>
           </View>
           <Switch
             value={item.is_gift}
             onValueChange={val => updateItem(item.id, { is_gift: val })}
-            trackColor={{ false: '#e8e8e6', true: '#6c2f00' }}
-            thumbColor="#ffffff"
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={colors.surface}
             accessibilityLabel="Cocher si c'est un cadeau"
           />
         </View>
@@ -125,9 +128,9 @@ export function CartItem({ item }: Props) {
         {/* Gift message input */}
         {item.is_gift && (
           <TextInput
-            style={styles.giftInput}
+            style={[styles.giftInput, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
             placeholder="Message pour ce savon..."
-            placeholderTextColor="#877369"
+            placeholderTextColor={colors.textTertiary}
             value={item.gift_message ?? ''}
             onChangeText={val => updateItem(item.id, { gift_message: val })}
             multiline
@@ -142,10 +145,8 @@ export function CartItem({ item }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(218,194,182,0.3)',
     paddingVertical: 13,
     paddingHorizontal: 21,
     gap: 16,
@@ -165,7 +166,6 @@ const styles = StyleSheet.create({
   swatchContainer: {
     width: 96,
     height: 96,
-    backgroundColor: '#f4f4f2',
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -188,9 +188,8 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#1a1c1b',
     lineHeight: 22,
   },
   trashBtn: {
@@ -203,22 +202,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chip: {
-    backgroundColor: '#eeeeec',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 9999,
   },
   chipText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 9,
-    color: '#54433a',
     textTransform: 'uppercase',
     letterSpacing: -0.225,
   },
   price: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#6c2f00',
   },
 
   // MIDDLE SECTION
@@ -231,15 +227,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fieldLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 10,
-    color: '#54433a',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   sizeSelector: {
     flexDirection: 'row',
-    backgroundColor: '#f4f4f2',
     borderRadius: 12,
     padding: 4,
     gap: 2,
@@ -251,7 +245,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   sizeBtnActive: {
-    backgroundColor: '#ffffff',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
@@ -259,16 +252,11 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   sizeBtnText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 11,
-    color: '#54433a',
-  },
-  sizeBtnTextActive: {
-    color: '#6c2f00',
   },
   qtyCounter: {
     flexDirection: 'row',
-    backgroundColor: '#f4f4f2',
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -282,15 +270,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   qtyBtnText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#1a1c1b',
     lineHeight: 22,
   },
   qtyValue: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#1a1c1b',
     minWidth: 20,
     textAlign: 'center',
   },
@@ -298,7 +284,6 @@ const styles = StyleSheet.create({
   // BOTTOM SECTION
   bottomSection: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(218,194,182,0.2)',
     paddingTop: 17,
     gap: 12,
   },
@@ -313,17 +298,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   giftLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 12,
-    color: '#1a1c1b',
   },
   giftInput: {
-    backgroundColor: '#f4f4f2',
     borderRadius: 12,
     padding: 12,
-    fontFamily: 'Manrope_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#1a1c1b',
     minHeight: 60,
     textAlignVertical: 'top',
   },

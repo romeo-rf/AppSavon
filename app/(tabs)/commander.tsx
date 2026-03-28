@@ -18,6 +18,8 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
 import { CartItem } from '@/components/commande/CartItem'
 import { PrimaryButton } from '@/components/ui/PrimaryButton'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 
 type Step = 1 | 2 | 3
 type PaymentMethod = 'card' | 'apple' | 'paypal'
@@ -27,6 +29,7 @@ const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: 
 
 export default function CommanderScreen() {
   const router = useRouter()
+  const colors = useColors()
   const { session } = useAuthStore()
   const { items, loading, fetchCart, clearCart, total } = useCartStore()
   const [step, setStep] = useState<Step>(1)
@@ -68,31 +71,31 @@ export default function CommanderScreen() {
   const canPay = Object.values(address).every(v => v.trim().length > 0)
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* ── HEADER ── */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
         <TouchableOpacity
           style={styles.headerLeft}
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Retour"
         >
-          <Ionicons name="arrow-back" size={16} color="#1c1917" />
-          <Text style={styles.headerTitle}>L'ATELIER</Text>
+          <Ionicons name="arrow-back" size={16} color={colors.text} />
+          <Text style={[styles.headerTitle, { color: colors.text }]}>L'ATELIER</Text>
         </TouchableOpacity>
 
         <View style={styles.headerRight}>
-          <Ionicons name="bag-outline" size={16} color="#1c1917" />
+          <Ionicons name="bag-outline" size={16} color={colors.text} />
           {items.length > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{items.length}</Text>
+            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.badgeText, { color: colors.buttonPrimaryText }]}>{items.length}</Text>
             </View>
           )}
         </View>
       </View>
 
       {/* ── STEPPER ── */}
-      <View style={styles.stepper}>
+      <View style={[styles.stepper, { backgroundColor: colors.surface, borderBottomColor: 'rgba(218,194,182,0.2)' }]}>
         {STEP_LABELS.map((label, i) => {
           const stepNum = (i + 1) as Step
           const isActive = step === stepNum
@@ -114,16 +117,16 @@ export default function CommanderScreen() {
               <View style={styles.stepItem}>
                 {/* Dot */}
                 {isDone ? (
-                  <View style={styles.dotDone}>
+                  <View style={[styles.dotDone, { backgroundColor: 'rgba(108,47,0,0.2)' }]}>
                     <Ionicons name="checkmark" size={10} color="rgba(108,47,0,0.6)" />
                   </View>
                 ) : isActive ? (
-                  <View style={styles.dotActive}>
-                    <Text style={styles.dotText}>{stepNum}</Text>
+                  <View style={[styles.dotActive, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
+                    <Text style={[styles.dotText, { color: colors.buttonPrimaryText }]}>{stepNum}</Text>
                   </View>
                 ) : (
-                  <View style={styles.dotInactive}>
-                    <Text style={styles.dotTextInactive}>{stepNum}</Text>
+                  <View style={[styles.dotInactive, { backgroundColor: colors.border }]}>
+                    <Text style={[styles.dotTextInactive, { color: colors.textSecondary }]}>{stepNum}</Text>
                   </View>
                 )}
 
@@ -131,9 +134,9 @@ export default function CommanderScreen() {
                 <Text
                   style={[
                     styles.stepLabel,
-                    isDone && styles.stepLabelDone,
-                    isActive && styles.stepLabelActive,
-                    isInactive && styles.stepLabelInactive,
+                    isDone && { color: 'rgba(108,47,0,0.6)' },
+                    isActive && { color: colors.primary },
+                    isInactive && { color: colors.textSecondary },
                   ]}
                 >
                   {label}
@@ -164,34 +167,34 @@ export default function CommanderScreen() {
         {/* STEP 1: Ma Séléction */}
         {step === 1 && (
           <>
-            <Text style={styles.sectionTitle}>Ma Séléction</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Ma Séléction</Text>
 
             {loading ? (
-              <ActivityIndicator color="#6c2f00" style={{ marginTop: 40 }} />
+              <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
             ) : (
               items.map(item => <CartItem key={item.id} item={item} />)
             )}
 
             {/* Add new soap dashed button */}
             <TouchableOpacity
-              style={styles.addBtn}
+              style={[styles.addBtn, { borderColor: '#dac2b6' }]}
               onPress={() => setAddModal(true)}
               accessibilityRole="button"
               accessibilityLabel="Ajouter un nouveau savon"
             >
-              <View style={styles.addBtnIcon}>
-                <Ionicons name="add" size={20} color="#54433a" />
+              <View style={[styles.addBtnIcon, { backgroundColor: colors.filterPillInactive }]}>
+                <Ionicons name="add" size={20} color={colors.textSecondary} />
               </View>
-              <Text style={styles.addBtnText}>AJOUTER UN NOUVEAU SAVON</Text>
+              <Text style={[styles.addBtnText, { color: colors.textSecondary }]}>AJOUTER UN NOUVEAU SAVON</Text>
             </TouchableOpacity>
 
             {/* Footer Step 1 */}
             <View style={styles.footerStep1}>
               <View style={styles.totalBlock}>
-                <Text style={styles.totalLabel}>Total de la commande</Text>
-                <Text style={styles.totalDelivery}>Livraison offerte</Text>
+                <Text style={[styles.totalLabel, { color: colors.text }]}>Total de la commande</Text>
+                <Text style={[styles.totalDelivery, { color: colors.textSecondary }]}>Livraison offerte</Text>
               </View>
-              <Text style={styles.totalAmount}>{total()},00 €</Text>
+              <Text style={[styles.totalAmount, { color: colors.primary }]}>{total()},00 €</Text>
             </View>
 
             <PrimaryButton
@@ -206,27 +209,27 @@ export default function CommanderScreen() {
         {/* STEP 2: L'Adresse de livraison */}
         {step === 2 && (
           <>
-            <Text style={styles.sectionTitle}>L'Adresse de livraison</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>L'Adresse de livraison</Text>
 
             {/* Row 1: Prénom + Nom */}
             <View style={styles.inputRow}>
               <View style={styles.inputHalf}>
-                <Text style={styles.inputLabel}>PRÉNOM</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>PRÉNOM</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
                   placeholder="Jean"
-                  placeholderTextColor="#877369"
+                  placeholderTextColor={colors.textTertiary}
                   value={address.firstname}
                   onChangeText={v => setAddress({ ...address, firstname: v })}
                   accessibilityLabel="Prénom"
                 />
               </View>
               <View style={styles.inputHalf}>
-                <Text style={styles.inputLabel}>NOM</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>NOM</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
                   placeholder="Dupont"
-                  placeholderTextColor="#877369"
+                  placeholderTextColor={colors.textTertiary}
                   value={address.lastname}
                   onChangeText={v => setAddress({ ...address, lastname: v })}
                   accessibilityLabel="Nom"
@@ -236,11 +239,11 @@ export default function CommanderScreen() {
 
             {/* Row 2: Rue */}
             <View style={styles.inputFull}>
-              <Text style={styles.inputLabel}>RUE</Text>
+              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>RUE</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
                 placeholder="12 rue de la Paix"
-                placeholderTextColor="#877369"
+                placeholderTextColor={colors.textTertiary}
                 value={address.street}
                 onChangeText={v => setAddress({ ...address, street: v })}
                 accessibilityLabel="Rue"
@@ -250,11 +253,11 @@ export default function CommanderScreen() {
             {/* Row 3: Code postal + Ville */}
             <View style={styles.inputRow}>
               <View style={styles.inputHalf}>
-                <Text style={styles.inputLabel}>CODE POSTAL</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>CODE POSTAL</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
                   placeholder="75001"
-                  placeholderTextColor="#877369"
+                  placeholderTextColor={colors.textTertiary}
                   value={address.zip}
                   onChangeText={v => setAddress({ ...address, zip: v })}
                   keyboardType="numeric"
@@ -262,11 +265,11 @@ export default function CommanderScreen() {
                 />
               </View>
               <View style={styles.inputHalf}>
-                <Text style={styles.inputLabel}>VILLE</Text>
+                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>VILLE</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
                   placeholder="Paris"
-                  placeholderTextColor="#877369"
+                  placeholderTextColor={colors.textTertiary}
                   value={address.city}
                   onChangeText={v => setAddress({ ...address, city: v })}
                   accessibilityLabel="Ville"
@@ -277,10 +280,10 @@ export default function CommanderScreen() {
             {/* Footer Step 2 */}
             <View style={styles.footerStep1}>
               <View style={styles.totalBlock}>
-                <Text style={styles.totalLabel}>Total de la commande</Text>
-                <Text style={styles.totalDelivery}>Livraison offerte</Text>
+                <Text style={[styles.totalLabel, { color: colors.text }]}>Total de la commande</Text>
+                <Text style={[styles.totalDelivery, { color: colors.textSecondary }]}>Livraison offerte</Text>
               </View>
-              <Text style={styles.totalAmount}>{total()},00 €</Text>
+              <Text style={[styles.totalAmount, { color: colors.primary }]}>{total()},00 €</Text>
             </View>
 
             <PrimaryButton
@@ -295,88 +298,91 @@ export default function CommanderScreen() {
         {/* STEP 3: Méthodes de paiement */}
         {step === 3 && (
           <>
-            <Text style={styles.sectionTitle}>Méthodes de paiement</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Méthodes de paiement</Text>
 
             {/* Payment option: Carte Bancaire */}
             <TouchableOpacity
-              style={[styles.paymentCard, paymentMethod === 'card' && styles.paymentCardSelected]}
+              style={[styles.paymentCard, { backgroundColor: colors.surface }, paymentMethod === 'card' && { borderWidth: 1.5, borderColor: 'rgba(108,47,0,0.25)' }]}
               onPress={() => setPaymentMethod('card')}
               accessibilityRole="radio"
+              accessibilityLabel="Carte Bancaire"
               accessibilityState={{ selected: paymentMethod === 'card' }}
             >
               <View style={[styles.paymentIconCircle, { backgroundColor: '#ffdbc9' }]}>
-                <Ionicons name="card-outline" size={22} color="#6c2f00" />
+                <Ionicons name="card-outline" size={22} color={colors.primary} />
               </View>
               <View style={styles.paymentTextBlock}>
-                <Text style={styles.paymentTitle}>Carte Bancaire</Text>
-                <Text style={styles.paymentSubtitle}>Visa, Mastercard, CB</Text>
+                <Text style={[styles.paymentTitle, { color: colors.text }]}>Carte Bancaire</Text>
+                <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Visa, Mastercard, CB</Text>
               </View>
-              <View style={[styles.radioOuter, paymentMethod === 'card' && styles.radioOuterSelected]}>
-                {paymentMethod === 'card' && <View style={styles.radioInner} />}
+              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'card' && { borderColor: colors.primary }]}>
+                {paymentMethod === 'card' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
 
             {/* Payment option: Apple Pay */}
             <TouchableOpacity
-              style={[styles.paymentCard, paymentMethod === 'apple' && styles.paymentCardSelected]}
+              style={[styles.paymentCard, { backgroundColor: colors.surface }, paymentMethod === 'apple' && { borderWidth: 1.5, borderColor: 'rgba(108,47,0,0.25)' }]}
               onPress={() => setPaymentMethod('apple')}
               accessibilityRole="radio"
+              accessibilityLabel="Apple Pay"
               accessibilityState={{ selected: paymentMethod === 'apple' }}
             >
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#eeeeec' }]}>
-                <Ionicons name="phone-portrait-outline" size={22} color="#1a1c1b" />
+              <View style={[styles.paymentIconCircle, { backgroundColor: colors.filterPillInactive }]}>
+                <Ionicons name="phone-portrait-outline" size={22} color={colors.text} />
               </View>
               <View style={styles.paymentTextBlock}>
-                <Text style={styles.paymentTitle}>Apple Pay</Text>
-                <Text style={styles.paymentSubtitle}>Paiement instantané</Text>
+                <Text style={[styles.paymentTitle, { color: colors.text }]}>Apple Pay</Text>
+                <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Paiement instantané</Text>
               </View>
-              <View style={[styles.radioOuter, paymentMethod === 'apple' && styles.radioOuterSelected]}>
-                {paymentMethod === 'apple' && <View style={styles.radioInner} />}
+              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'apple' && { borderColor: colors.primary }]}>
+                {paymentMethod === 'apple' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
 
             {/* Payment option: PayPal */}
             <TouchableOpacity
-              style={[styles.paymentCard, paymentMethod === 'paypal' && styles.paymentCardSelected]}
+              style={[styles.paymentCard, { backgroundColor: colors.surface }, paymentMethod === 'paypal' && { borderWidth: 1.5, borderColor: 'rgba(108,47,0,0.25)' }]}
               onPress={() => setPaymentMethod('paypal')}
               accessibilityRole="radio"
+              accessibilityLabel="PayPal"
               accessibilityState={{ selected: paymentMethod === 'paypal' }}
             >
-              <View style={[styles.paymentIconCircle, { backgroundColor: '#eeeeec' }]}>
+              <View style={[styles.paymentIconCircle, { backgroundColor: colors.filterPillInactive }]}>
                 <Ionicons name="logo-paypal" size={22} color="#003087" />
               </View>
               <View style={styles.paymentTextBlock}>
-                <Text style={styles.paymentTitle}>PayPal</Text>
-                <Text style={styles.paymentSubtitle}>Compte PayPal</Text>
+                <Text style={[styles.paymentTitle, { color: colors.text }]}>PayPal</Text>
+                <Text style={[styles.paymentSubtitle, { color: colors.textSecondary }]}>Compte PayPal</Text>
               </View>
-              <View style={[styles.radioOuter, paymentMethod === 'paypal' && styles.radioOuterSelected]}>
-                {paymentMethod === 'paypal' && <View style={styles.radioInner} />}
+              <View style={[styles.radioOuter, { borderColor: '#dac2b6' }, paymentMethod === 'paypal' && { borderColor: colors.primary }]}>
+                {paymentMethod === 'paypal' && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>
 
             {/* Summary */}
-            <View style={styles.summaryCard}>
-              <Text style={styles.summaryLabel}>RÉCAPITULATIF</Text>
+            <View style={[styles.summaryCard, { backgroundColor: colors.accent, borderColor: 'rgba(218,194,182,0.1)' }]}>
+              <Text style={[styles.summaryLabel, { color: 'rgba(108,47,0,0.7)' }]}>RÉCAPITULATIF</Text>
 
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryKey}>Articles ({items.length})</Text>
-                <Text style={styles.summaryValue}>{total()},00 €</Text>
+                <Text style={[styles.summaryKey, { color: colors.textSecondary }]}>Articles ({items.length})</Text>
+                <Text style={[styles.summaryValue, { color: colors.text }]}>{total()},00 €</Text>
               </View>
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryKey}>Livraison artisanale</Text>
-                <Text style={styles.summaryValueBrown}>Offerte</Text>
+                <Text style={[styles.summaryKey, { color: colors.textSecondary }]}>Livraison artisanale</Text>
+                <Text style={[styles.summaryValueBrown, { color: colors.primary }]}>Offerte</Text>
               </View>
 
-              <View style={styles.summaryDivider} />
+              <View style={[styles.summaryDivider, { backgroundColor: 'rgba(108,47,0,0.15)' }]} />
 
               <View style={styles.summaryTotalRow}>
                 <View>
-                  <Text style={styles.summaryTotalLabel}>TOTAL À RÉGLER</Text>
+                  <Text style={[styles.summaryTotalLabel, { color: 'rgba(108,47,0,0.7)' }]}>TOTAL À RÉGLER</Text>
                   <View style={styles.tvaChip}>
-                    <Text style={styles.tvaText}>TVA INCLUSE</Text>
+                    <Text style={[styles.tvaText, { color: colors.primary }]}>TVA INCLUSE</Text>
                   </View>
                 </View>
-                <Text style={styles.summaryTotalAmount}>{total()},00 €</Text>
+                <Text style={[styles.summaryTotalAmount, { color: colors.primary }]}>{total()},00 €</Text>
               </View>
             </View>
 
@@ -389,22 +395,22 @@ export default function CommanderScreen() {
               showArrow={!paying}
             />
 
-            <Text style={styles.stripeNote}>🔒 Paiement 100% sécurisé via Stripe</Text>
+            <Text style={[styles.stripeNote, { color: colors.textSecondary }]}>🔒 Paiement 100% sécurisé via Stripe</Text>
           </>
         )}
       </ScrollView>
 
       {/* ── BACK BUTTON (steps 2 & 3) ── */}
       {step > 1 && (
-        <View style={styles.backRow}>
+        <View style={[styles.backRow, { backgroundColor: colors.background, borderTopColor: 'rgba(218,194,182,0.2)' }]}>
           <TouchableOpacity
-            style={styles.backBtn}
+            style={[styles.backBtn, { borderColor: '#dac2b6' }]}
             onPress={() => setStep((step - 1) as Step)}
             accessibilityRole="button"
             accessibilityLabel="Retour à l'étape précédente"
           >
-            <Ionicons name="arrow-back" size={16} color="#54433a" />
-            <Text style={styles.backBtnText}>Retour</Text>
+            <Ionicons name="arrow-back" size={16} color={colors.textSecondary} />
+            <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>Retour</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -412,31 +418,37 @@ export default function CommanderScreen() {
       {/* ── MODAL ajout savon ── */}
       <Modal visible={addModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Ajouter un savon</Text>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Ajouter un savon</Text>
             <TouchableOpacity
               style={styles.modalBtn}
               onPress={() => { setAddModal(false); router.push('/(tabs)/creer') }}
               accessibilityRole="button"
+              accessibilityLabel="Créer un nouveau savon"
             >
               <LinearGradient
-                colors={['#6c2f00', '#8b4513']}
+                colors={colors.primaryGradient}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.modalBtnGradient}
               >
-                <Text style={styles.modalBtnText}>Créer un nouveau savon</Text>
+                <Text style={[styles.modalBtnText, { color: colors.buttonPrimaryText }]}>Créer un nouveau savon</Text>
               </LinearGradient>
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.modalBtnSecondary}
+              style={[styles.modalBtnSecondary, { borderColor: colors.primary }]}
               onPress={() => { setAddModal(false); router.push('/(tabs)/profil') }}
               accessibilityRole="button"
+              accessibilityLabel="Choisir parmi mes savons"
             >
-              <Text style={styles.modalBtnSecondaryText}>Choisir parmi mes savons</Text>
+              <Text style={[styles.modalBtnSecondaryText, { color: colors.primary }]}>Choisir parmi mes savons</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setAddModal(false)} accessibilityRole="button">
-              <Text style={styles.modalCancel}>Annuler</Text>
+            <TouchableOpacity
+              onPress={() => setAddModal(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Annuler"
+            >
+              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>Annuler</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -448,7 +460,6 @@ export default function CommanderScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fafaf8',
   },
 
   // ── HEADER ──
@@ -459,7 +470,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingBottom: 12,
-    backgroundColor: 'rgba(250,250,248,0.7)',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -473,9 +483,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#1c1917',
     letterSpacing: -1,
     textTransform: 'uppercase',
   },
@@ -490,7 +499,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -4,
-    backgroundColor: '#6c2f00',
     borderRadius: 9999,
     minWidth: 16,
     height: 16,
@@ -499,9 +507,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 10,
-    color: '#ffffff',
   },
 
   // ── STEPPER ──
@@ -510,9 +517,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 16,
-    backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(218,194,182,0.2)',
   },
   stepWrapper: {
     flex: 1,
@@ -531,10 +536,8 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#6c2f00',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#6c2f00',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.4,
     shadowRadius: 6,
@@ -544,7 +547,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(108,47,0,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -552,34 +554,22 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#e8e8e6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   dotText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 12,
-    color: '#ffffff',
   },
   dotTextInactive: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 12,
-    color: '#54433a',
   },
   stepLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 10,
     textTransform: 'uppercase',
     letterSpacing: 1,
-  },
-  stepLabelActive: {
-    color: '#6c2f00',
-  },
-  stepLabelDone: {
-    color: 'rgba(108,47,0,0.6)',
-  },
-  stepLabelInactive: {
-    color: '#54433a',
   },
 
   // ── SCROLL ──
@@ -593,9 +583,8 @@ const styles = StyleSheet.create({
 
   // ── SECTION TITLE ──
   sectionTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#1a1c1b',
     paddingHorizontal: 8,
     marginBottom: 4,
   },
@@ -603,7 +592,6 @@ const styles = StyleSheet.create({
   // ── ADD BUTTON ──
   addBtn: {
     borderWidth: 2,
-    borderColor: '#dac2b6',
     borderStyle: 'dashed',
     borderRadius: 16,
     flexDirection: 'row',
@@ -616,14 +604,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#eeeeec',
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBtnText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#54433a',
     textTransform: 'uppercase',
     letterSpacing: 1.4,
   },
@@ -640,19 +626,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   totalLabel: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
-    color: '#1a1c1b',
   },
   totalDelivery: {
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 12,
-    color: '#54433a',
   },
   totalAmount: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 30,
-    color: '#6c2f00',
     letterSpacing: -0.75,
   },
 
@@ -669,24 +652,20 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   inputLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 10,
-    color: '#54433a',
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   input: {
-    backgroundColor: '#e2e3e1',
     borderRadius: 12,
     padding: 16,
-    fontFamily: 'Manrope_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 14,
-    color: '#1a1c1b',
   },
 
   // ── STEP 3 PAYMENT CARDS ──
   paymentCard: {
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
@@ -697,10 +676,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 3,
-  },
-  paymentCardSelected: {
-    borderWidth: 1.5,
-    borderColor: 'rgba(108,47,0,0.25)',
   },
   paymentIconCircle: {
     width: 48,
@@ -714,47 +689,37 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   paymentTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#1a1c1b',
   },
   paymentSubtitle: {
-    fontFamily: 'Manrope_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#54433a',
   },
   radioOuter: {
     width: 24,
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#dac2b6',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  radioOuterSelected: {
-    borderColor: '#6c2f00',
   },
   radioInner: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#6c2f00',
   },
 
   // ── SUMMARY CARD ──
   summaryCard: {
-    backgroundColor: '#f5f0e8',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: 'rgba(218,194,182,0.1)',
     padding: 20,
     gap: 12,
   },
   summaryLabel: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
-    color: 'rgba(108,47,0,0.7)',
     textTransform: 'uppercase',
     letterSpacing: 1.4,
     marginBottom: 4,
@@ -765,23 +730,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryKey: {
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 14,
-    color: '#54433a',
   },
   summaryValue: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
-    color: '#1a1c1b',
   },
   summaryValueBrown: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
-    color: '#6c2f00',
   },
   summaryDivider: {
     height: 1,
-    backgroundColor: 'rgba(108,47,0,0.15)',
   },
   summaryTotalRow: {
     flexDirection: 'row',
@@ -789,9 +750,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   summaryTotalLabel: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 10,
-    color: 'rgba(108,47,0,0.7)',
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: 6,
@@ -804,24 +764,21 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   tvaText: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 9,
-    color: '#6c2f00',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   summaryTotalAmount: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 30,
-    color: '#6c2f00',
     letterSpacing: -0.75,
   },
 
   stripeNote: {
     textAlign: 'center',
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 12,
-    color: '#54433a',
     marginTop: 4,
   },
 
@@ -829,9 +786,7 @@ const styles = StyleSheet.create({
   backRow: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: '#fafaf8',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(218,194,182,0.2)',
   },
   backBtn: {
     flexDirection: 'row',
@@ -842,12 +797,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 9999,
     borderWidth: 1,
-    borderColor: '#dac2b6',
   },
   backBtnText: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 14,
-    color: '#54433a',
   },
 
   // ── MODAL ──
@@ -857,16 +810,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#ffffff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     gap: 12,
   },
   modalTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#1a1c1b',
     letterSpacing: -0.5,
     marginBottom: 8,
     textAlign: 'center',
@@ -881,27 +832,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalBtnText: {
-    color: '#ffffff',
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
   },
   modalBtnSecondary: {
     borderWidth: 2,
-    borderColor: '#6c2f00',
     borderRadius: 14,
     padding: 16,
     alignItems: 'center',
   },
   modalBtnSecondaryText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#6c2f00',
   },
   modalCancel: {
     textAlign: 'center',
     padding: 12,
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 15,
-    color: '#54433a',
   },
 })
