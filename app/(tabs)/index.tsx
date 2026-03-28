@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   View,
   TextInput,
@@ -7,16 +7,17 @@ import {
   StyleSheet,
   RefreshControl,
   ScrollView,
-  FlatList,
-  Animated,
 } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { SavonCard } from '@/components/communaute/SavonCard'
 import { FiltresFeed } from '@/components/communaute/FiltresFeed'
+import { Chip } from '@/components/ui/Chip'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useColors } from '@/constants/colors'
-import { Fonts } from '@/constants/typography'
+import { Fonts, Typography } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 import type { Soap } from '@/types'
 
 type Tab = 'tendances' | 'recents'
@@ -82,14 +83,10 @@ export default function FeedScreen() {
 
   const activeFilterCount = Object.values(filtres).filter(Boolean).length
 
-  const tendanceSoaps = tab === 'tendances' ? soaps : soaps.filter((_, i) => i % 2 === 0)
-  const recentSoaps = tab === 'recents' ? soaps : soaps.filter((_, i) => i % 2 !== 0)
-  const displaySoaps = soaps
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Sticky header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface }]}>
         <TouchableOpacity
           style={styles.headerIcon}
           accessibilityRole="button"
@@ -97,7 +94,7 @@ export default function FeedScreen() {
         >
           <Ionicons name="search" size={18} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mon Beau Savon</Text>
+        <Text style={[Typography.appHeader, { color: colors.primary }]}>Mon Beau Savon</Text>
         <TouchableOpacity
           style={styles.headerIcon}
           accessibilityRole="button"
@@ -117,11 +114,11 @@ export default function FeedScreen() {
         {/* Search bar */}
         <View style={[styles.searchContainer, { backgroundColor: colors.background }]}>
           <View style={[styles.searchBar, { backgroundColor: colors.searchBg }]}>
-            <Ionicons name="search" size={15} color="#a8a29e" />
+            <Ionicons name="search" size={15} color={colors.textTertiary} />
             <TextInput
-              style={styles.searchInput}
+              style={[Typography.body, { color: colors.text, padding: 0, flex: 1 }]}
               placeholder="Rechercher un savon ou un créateur..."
-              placeholderTextColor="#a8a29e"
+              placeholderTextColor={colors.textTertiary}
               value={search}
               onChangeText={setSearch}
               onSubmitEditing={fetchSoaps}
@@ -138,34 +135,16 @@ export default function FeedScreen() {
           style={styles.pillsScroll}
           contentContainerStyle={styles.pillsContent}
         >
-          {QUICK_FILTERS.map((f, index) => {
-            const isActive = activeQuickFilter === f.value
-            return (
-              <TouchableOpacity
-                key={f.value}
-                style={[
-                  styles.pill,
-                  { backgroundColor: isActive ? colors.filterPillActive : colors.filterPillInactive },
-                  index === 0 && styles.pillFirst,
-                ]}
-                onPress={() => handleQuickFilter(f.value)}
-                accessibilityRole="button"
-                accessibilityLabel={`Filtre ${f.label}`}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    {
-                      color: isActive ? '#ffffff' : colors.filterPillTextInactive,
-                      fontFamily: isActive ? Fonts.bodyBold : Fonts.bodyMedium,
-                    },
-                  ]}
-                >
-                  {f.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
+          {QUICK_FILTERS.map((f, index) => (
+            <Chip
+              key={f.value}
+              label={f.label}
+              selected={activeQuickFilter === f.value}
+              onPress={() => handleQuickFilter(f.value)}
+              accessibilityLabel={`Filtre ${f.label}`}
+              style={index === 0 ? styles.pillFirst : undefined}
+            />
+          ))}
 
           {/* Advanced filters toggle */}
           <TouchableOpacity
@@ -183,13 +162,13 @@ export default function FeedScreen() {
             <Ionicons
               name="options-outline"
               size={12}
-              color={activeFilterCount > 0 ? '#ffffff' : colors.filterPillTextInactive}
+              color={activeFilterCount > 0 ? colors.buttonPrimaryText : colors.filterPillTextInactive}
             />
             <Text
               style={[
                 styles.pillText,
                 {
-                  color: activeFilterCount > 0 ? '#ffffff' : colors.filterPillTextInactive,
+                  color: activeFilterCount > 0 ? colors.buttonPrimaryText : colors.filterPillTextInactive,
                   fontFamily: activeFilterCount > 0 ? Fonts.bodyBold : Fonts.bodyMedium,
                   marginLeft: 4,
                 },
@@ -207,7 +186,7 @@ export default function FeedScreen() {
 
         {/* CTA Card */}
         <TouchableOpacity
-          style={styles.ctaCard}
+          style={[styles.ctaCard, { backgroundColor: colors.primary }]}
           onPress={() => router.push('/(tabs)/creer')}
           activeOpacity={0.9}
           accessibilityRole="button"
@@ -255,7 +234,7 @@ export default function FeedScreen() {
         </ScrollView>
 
         {/* Récents section */}
-        <View style={[styles.sectionHeader, { marginTop: 24 }]}>
+        <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Récents</Text>
           <TouchableOpacity
             onPress={() => setTab('recents')}
@@ -284,14 +263,10 @@ export default function FeedScreen() {
 
         {/* Empty state */}
         {!loading && soaps.length === 0 && (
-          <View style={styles.empty}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              Aucun savon trouvé
-            </Text>
-            <Text style={[styles.emptyHint, { color: colors.textTertiary }]}>
-              Soyez le premier à publier !
-            </Text>
-          </View>
+          <EmptyState
+            title="Aucun savon trouvé"
+            description="Soyez le premier à publier !"
+          />
         )}
 
         <View style={styles.bottomPad} />
@@ -310,16 +285,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
+    paddingHorizontal: Spacing.lg,
     height: 64,
-    paddingTop: 16,
-    backgroundColor: 'rgba(249,249,247,0.95)',
-  },
-  headerTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 20,
-    color: '#6c2f00',
-    letterSpacing: -1,
+    paddingTop: Spacing.md,
   },
   headerIcon: {
     width: 32,
@@ -330,24 +298,17 @@ const styles = StyleSheet.create({
 
   // Search bar (sticky wrapper)
   searchContainer: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: Spacing.sm2,
     borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontFamily: 'Manrope_500Medium',
-    fontSize: 14,
-    color: '#1a1c1b',
-    padding: 0,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm2,
   },
 
   // Pills
@@ -355,9 +316,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   pillsContent: {
-    paddingRight: 24,
-    gap: 8,
+    paddingRight: Spacing.lg,
+    gap: Spacing.sm,
     alignItems: 'center',
+  },
+  pillFirst: {
+    marginLeft: Spacing.lg,
   },
   pill: {
     height: 32,
@@ -367,9 +331,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
-  pillFirst: {
-    marginLeft: 24,
-  },
   pillText: {
     fontSize: 12,
     lineHeight: 16,
@@ -377,43 +338,42 @@ const styles = StyleSheet.create({
 
   // CTA Card
   ctaCard: {
-    backgroundColor: '#6c2f00',
     borderRadius: 32,
-    padding: 24,
-    marginHorizontal: 24,
-    marginTop: 24,
+    padding: Spacing.lg,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.lg,
   },
   ctaLabel: {
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 10,
     color: 'rgba(255,255,255,0.7)',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   ctaTitle: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: Fonts.headingExtraBold,
     fontSize: 24,
     color: '#ffffff',
     lineHeight: 27.6,
-    marginBottom: 20,
+    marginBottom: Spacing.md2,
   },
   ctaSubtitle: {
-    fontFamily: 'Manrope_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 13,
     color: 'rgba(255,255,255,0.55)',
-    marginBottom: 20,
+    marginBottom: Spacing.md2,
     marginTop: -12,
   },
   ctaButton: {
     backgroundColor: '#ffdea5',
     borderRadius: 9999,
-    paddingVertical: 8,
-    paddingHorizontal: 20,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md2,
     alignItems: 'center',
   },
   ctaButtonText: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 12,
     color: '#261900',
   },
@@ -423,42 +383,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    marginTop: 32,
-    marginBottom: 16,
+    paddingHorizontal: Spacing.lg,
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.md,
   },
   sectionTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 20,
+    ...Typography.sectionTitle,
   },
   sectionLink: {
-    fontFamily: 'Manrope_700Bold',
+    fontFamily: Fonts.bodyBold,
     fontSize: 12,
   },
 
   // Horizontal cards
   horizontalList: {
-    paddingLeft: 24,
-    paddingRight: 8,
-    gap: 12,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.sm,
+    gap: Spacing.sm2,
   },
   horizontalCardWrapper: {
     width: 200,
-  },
-
-  // Empty
-  empty: {
-    alignItems: 'center',
-    paddingTop: 60,
-  },
-  emptyText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
-    fontSize: 18,
-  },
-  emptyHint: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 14,
-    marginTop: 8,
   },
 
   bottomPad: {

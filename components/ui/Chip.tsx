@@ -1,4 +1,4 @@
-import { TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { TouchableOpacity, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native'
 import { useColors } from '@/constants/colors'
 import { Typography } from '@/constants/typography'
 import { Spacing } from '@/constants/spacing'
@@ -9,9 +9,10 @@ interface ChipProps {
   onPress?: () => void
   accessibilityLabel?: string
   accessibilityHint?: string
+  style?: StyleProp<ViewStyle>
 }
 
-export function Chip({ label, selected = false, onPress, accessibilityLabel, accessibilityHint }: ChipProps) {
+export function Chip({ label, selected = false, onPress, accessibilityLabel, accessibilityHint, style }: ChipProps) {
   const colors = useColors()
 
   return (
@@ -25,6 +26,7 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel, acc
           backgroundColor: selected ? colors.filterPillActive : colors.filterPillInactive,
           borderColor: selected ? colors.filterPillActive : colors.border,
         },
+        style,
       ]}
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel ?? label}
