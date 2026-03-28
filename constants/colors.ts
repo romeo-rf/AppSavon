@@ -27,6 +27,9 @@ export const LightColors = {
   buttonDisabledBg: '#d4cfc8',
   buttonDisabledText: '#a09990',
   buttonPrimaryText: '#ffffff',
+  // Badge semantic colors
+  badgeSuccess: '#2E7D32',
+  badgeWarning: '#F57C00',
 } as const
 
 export const DarkColors = {
@@ -56,6 +59,9 @@ export const DarkColors = {
   buttonDisabledBg: '#3A2E24',
   buttonDisabledText: '#6A5A50',
   buttonPrimaryText: '#ffffff',
+  // Badge semantic colors
+  badgeSuccess: '#4CAF50',
+  badgeWarning: '#FFB74D',
 } as const
 
 export type ColorTheme = {
@@ -83,6 +89,8 @@ export type ColorTheme = {
   buttonDisabledBg: string
   buttonDisabledText: string
   buttonPrimaryText: string
+  badgeSuccess: string
+  badgeWarning: string
 }
 
 export function useColors(): ColorTheme {

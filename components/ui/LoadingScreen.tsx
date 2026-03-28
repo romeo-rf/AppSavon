@@ -1,5 +1,6 @@
 import { View, ActivityIndicator, StyleSheet } from 'react-native'
 import { useColors } from '@/constants/colors'
+import { Spacing } from '@/constants/spacing'
 
 interface LoadingScreenProps {
   fullScreen?: boolean
@@ -25,7 +26,7 @@ const styles = StyleSheet.create({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.lg,
   },
   fullScreen: {
     flex: 1,

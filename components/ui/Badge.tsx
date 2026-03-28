@@ -45,9 +45,9 @@ export function Badge({ label, count, dot = false, variant = 'default', accessib
 
 function getBg(variant: BadgeVariant, colors: ReturnType<typeof useColors>) {
   switch (variant) {
-    case 'success': return '#2E7D32'
+    case 'success': return colors.badgeSuccess
     case 'danger':  return colors.danger
-    case 'warning': return '#F57C00'
+    case 'warning': return colors.badgeWarning
     case 'info':    return colors.primary
     default:        return colors.filterPillInactive
   }
@@ -56,7 +56,7 @@ function getBg(variant: BadgeVariant, colors: ReturnType<typeof useColors>) {
 function getTextColor(variant: BadgeVariant, colors: ReturnType<typeof useColors>) {
   switch (variant) {
     case 'default': return colors.filterPillTextInactive
-    default:        return '#ffffff'
+    default:        return colors.buttonPrimaryText
   }
 }
 

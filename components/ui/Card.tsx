@@ -1,6 +1,7 @@
 import { View, StyleSheet, useColorScheme } from 'react-native'
 import { useColors } from '@/constants/colors'
 import { Shadows, DarkShadows } from '@/constants/shadows'
+import { Spacing } from '@/constants/spacing'
 import type { ReactNode } from 'react'
 
 export type CardVariant = 'elevated' | 'outlined' | 'flat'
@@ -13,7 +14,7 @@ interface CardProps {
   style?: object
 }
 
-export function Card({ children, variant = 'elevated', padding = 16, borderRadius = 16, style }: CardProps) {
+export function Card({ children, variant = 'elevated', padding = Spacing.md, borderRadius = Spacing.md, style }: CardProps) {
   const colors = useColors()
   const scheme = useColorScheme()
   const shadows = scheme === 'dark' ? DarkShadows : Shadows

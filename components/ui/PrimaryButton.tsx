@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useColors } from '@/constants/colors'
 import { Typography } from '@/constants/typography'
 import { Shadows } from '@/constants/shadows'
+import { Spacing } from '@/constants/spacing'
 
 interface Props {
   label: string
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: Spacing.sm,
     ...Shadows.lg,
   },
 })

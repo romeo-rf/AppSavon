@@ -33,7 +33,7 @@ export function Header({ title, showBack, onBack, rightAction, transparent = fal
             <Ionicons
               name="arrow-back"
               size={22}
-              color={transparent ? '#ffffff' : colors.text}
+              color={transparent ? colors.buttonPrimaryText : colors.text}
             />
           </TouchableOpacity>
         ) : (
@@ -43,7 +43,7 @@ export function Header({ title, showBack, onBack, rightAction, transparent = fal
 
       {title ? (
         <Text
-          style={[Typography.appHeader, { color: transparent ? '#ffffff' : colors.text }]}
+          style={[Typography.appHeader, { color: transparent ? colors.buttonPrimaryText : colors.text }]}
           accessibilityRole="header"
           numberOfLines={1}
         >
