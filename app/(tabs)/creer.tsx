@@ -187,27 +187,27 @@ export default function CreerScreen() {
   }
 
   const handleCancel = () => {
-    const isFirstStep = step === 'format'
-    if (isFirstStep) {
+    const cancelAndExit = () => {
       timerIdsRef.current.forEach(clearTimeout)
       reset()
+      setFormat(null)
+      setZone(null)
+      setSoapName('Mon savon')
+      setStep('format')
       router.replace('/(tabs)/index')
+    }
+
+    if (step === 'format') {
+      cancelAndExit()
       return
     }
+
     Alert.alert(
       'Abandonner ce savon ?',
       'Ta progression sera perdue.',
       [
         { text: 'Continuer', style: 'cancel' },
-        {
-          text: 'Abandonner',
-          style: 'destructive',
-          onPress: () => {
-            timerIdsRef.current.forEach(clearTimeout)
-            reset()
-            router.replace('/(tabs)/index')
-          },
-        },
+        { text: 'Abandonner', style: 'destructive', onPress: cancelAndExit },
       ]
     )
   }
