@@ -1,7 +1,21 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native'
 import { useRouter } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
+import { PrimaryButton } from '@/components/ui/PrimaryButton'
+import { Input } from '@/components/ui/Input'
+import { useColors } from '@/constants/colors'
+import { Typography, Fonts } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
@@ -9,6 +23,7 @@ export default function LoginScreen() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const colors = useColors()
 
   const handleLogin = async () => {
     if (!email || !password) { setError('Remplissez tous les champs'); return }
@@ -21,28 +36,147 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.title}>Connexion</Text>
-      {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-      <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" accessibilityLabel="Adresse email" />
-      <TextInput style={styles.input} placeholder="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry accessibilityLabel="Mot de passe" />
-      <TouchableOpacity style={[styles.button, loading && styles.buttonDisabled]} onPress={handleLogin} disabled={loading} accessibilityRole="button" accessibilityLabel="Se connecter">
-        <Text style={styles.buttonText}>{loading ? 'Connexion...' : 'Se connecter'}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.push('/auth/register')} accessibilityRole="link">
-        <Text style={styles.link}>Pas encore de compte ? S'inscrire</Text>
-      </TouchableOpacity>
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Logo section */}
+        <View style={styles.logoSection}>
+          <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
+            <Ionicons name="hand-left-outline" size={28} color={colors.primary} />
+          </View>
+          <Text style={[Typography.logo, { color: colors.primary }]}>Mon Beau Savon</Text>
+          <Text style={[Typography.metaCaps, { color: colors.textTertiary, opacity: 0.7 }]}>
+            L'ATELIER DE COSMÉTIQUE
+          </Text>
+        </View>
+
+        {/* Form section */}
+        <View style={styles.formSection}>
+          <Text style={[Typography.cardTitle, { color: colors.text, textAlign: 'center', marginBottom: Spacing.xl }]}>
+            Bienvenue à l'atelier
+          </Text>
+
+          {/* Error banner */}
+          {error ? (
+            <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}18` }]} accessibilityRole="alert">
+              <Ionicons name="alert-circle-outline" size={14} color={colors.danger} />
+              <Text style={[Typography.bodySm, { color: colors.danger, flex: 1 }]}>{error}</Text>
+            </View>
+          ) : null}
+
+          {/* Email field */}
+          <Input
+            label="Adresse email"
+            value={email}
+            onChangeText={setEmail}
+            type="email"
+            accessibilityLabel="Adresse email"
+          />
+
+          {/* Password field */}
+          <View style={styles.passwordWrapper}>
+            <View style={styles.passwordLabelRow}>
+              <Text style={[Typography.bodySm, { color: colors.textTertiary }]}>Mot de passe</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mot de passe oublié">
+                <Text style={[Typography.labelCaps, { color: colors.textTertiary, fontSize: 10 }]}>OUBLIÉ ?</Text>
+              </TouchableOpacity>
+            </View>
+            <Input
+              label=""
+              value={password}
+              onChangeText={setPassword}
+              type="password"
+              accessibilityLabel="Mot de passe"
+            />
+          </View>
+        </View>
+
+        {/* Bottom actions */}
+        <View style={[styles.actions, { paddingTop: Spacing.xxl }]}>
+          <PrimaryButton
+            label={loading ? 'Connexion...' : 'Se connecter'}
+            onPress={handleLogin}
+            disabled={loading}
+            loading={loading}
+            showArrow={!loading}
+          />
+
+          <View style={styles.registerRow}>
+            <Text style={[Typography.labelCaps, { color: colors.textTertiary, opacity: 0.6, fontSize: 10 }]}>
+              PAS ENCORE DE COMPTE ?
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push('/auth/register')}
+              accessibilityRole="link"
+              accessibilityLabel="Créer un compte"
+            >
+              <Text style={[Typography.bodySm, { color: colors.textTertiary, textDecorationLine: 'underline', fontFamily: Fonts.bodySemiBold }]}>
+                S'inscrire
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: 'center', backgroundColor: '#FAFAF8' },
-  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 32, color: '#1A1A1A' },
-  input: { borderWidth: 1, borderColor: '#E0D8D0', borderRadius: 12, padding: 14, marginBottom: 12, fontSize: 16, backgroundColor: '#fff' },
-  button: { backgroundColor: '#8B4513', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 8 },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  link: { textAlign: 'center', color: '#8B4513', marginTop: 16, fontSize: 15 },
-  error: { color: '#C0392B', marginBottom: 12, backgroundColor: '#FDEAEA', padding: 10, borderRadius: 8 },
+  flex: { flex: 1 },
+  container: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xl2,
+  },
+  logoSection: {
+    alignItems: 'center',
+    paddingTop: 72,
+    paddingBottom: 64,
+    gap: Spacing.xs,
+  },
+  logoCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
+  },
+  formSection: {
+    flex: 1,
+    gap: Spacing.md,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    borderRadius: 8,
+    paddingHorizontal: Spacing.sm2,
+    paddingVertical: 10,
+    marginBottom: Spacing.md,
+  },
+  passwordWrapper: {
+    gap: Spacing.xs,
+  },
+  passwordLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  actions: {
+    gap: Spacing.lg,
+  },
+  registerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
 })
