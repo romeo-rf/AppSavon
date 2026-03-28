@@ -1,0 +1,57 @@
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { useColors } from '@/constants/colors'
+import { Typography } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
+
+interface Props {
+  onBack?: () => void
+  showBack?: boolean
+}
+
+export function WizardHeader({ onBack, showBack = true }: Props) {
+  const colors = useColors()
+
+  return (
+    <View
+      style={[styles.container, { backgroundColor: colors.background }]}
+      accessibilityRole="header"
+    >
+      <View style={styles.inner}>
+        {showBack && onBack ? (
+          <TouchableOpacity
+            onPress={onBack}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Retour"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="arrow-back" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.backBtn} />
+        )}
+        <Text style={[Typography.appHeader, { color: colors.primary }]}>Atelier</Text>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    height: 64,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.lg,
+  },
+  inner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+})
