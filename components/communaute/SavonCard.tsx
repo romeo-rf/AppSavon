@@ -3,6 +3,9 @@ import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import type { Soap, RecetteIngredient } from '@/types'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 
 const CARD_IMG_W = 200
 const CARD_IMG_H = 200
@@ -53,10 +56,11 @@ interface Props { soap: Soap }
 
 export function SavonCard({ soap }: Props) {
   const router = useRouter()
+  const colors = useColors()
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { backgroundColor: colors.surface }]}
       onPress={() => router.push(`/savon/${soap.id}`)}
       activeOpacity={0.9}
       accessibilityRole="button"
@@ -77,16 +81,16 @@ export function SavonCard({ soap }: Props) {
 
       {/* Footer info */}
       <View style={styles.footer}>
-        <Text style={styles.name} numberOfLines={1}>{soap.name}</Text>
-        <Text style={styles.username}>@{soap.profiles?.username ?? '...'}</Text>
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{soap.name}</Text>
+        <Text style={[styles.username, { color: colors.textSecondary }]}>@{soap.profiles?.username ?? '...'}</Text>
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Ionicons name="heart" size={11} color="#54433a" />
-            <Text style={styles.statText}>{soap.like_count ?? 0}</Text>
+            <Ionicons name="heart" size={11} color={colors.textTertiary} />
+            <Text style={[styles.statText, { color: colors.textTertiary }]}>{(soap as any).like_count ?? 0}</Text>
           </View>
           <View style={styles.stat}>
-            <Ionicons name="git-branch-outline" size={11} color="#54433a" />
-            <Text style={styles.statText}>{soap.fork_count}</Text>
+            <Ionicons name="git-branch-outline" size={11} color={colors.textTertiary} />
+            <Text style={[styles.statText, { color: colors.textTertiary }]}>{soap.fork_count}</Text>
           </View>
         </View>
       </View>
@@ -98,7 +102,6 @@ const styles = StyleSheet.create({
   card: {
     width: 200,
     height: 285.5,
-    backgroundColor: '#ffffff',
     borderRadius: 12,
     overflow: 'hidden',
     shadowColor: '#1a1c1b',
@@ -117,25 +120,23 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   footer: {
-    padding: 12,
+    padding: Spacing.sm2,
     gap: 2,
   },
   name: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#1a1c1b',
     lineHeight: 20,
   },
   username: {
-    fontFamily: 'Manrope_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 10,
-    color: '#615e58',
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginTop: 4,
+    gap: Spacing.sm2,
+    marginTop: Spacing.xs,
   },
   stat: {
     flexDirection: 'row',
@@ -143,8 +144,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   statText: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 11,
-    color: '#54433a',
   },
 })

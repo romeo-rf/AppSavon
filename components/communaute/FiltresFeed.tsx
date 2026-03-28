@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 
 interface Filtres {
   format: string
@@ -82,7 +83,7 @@ function FilterRow({
                 style={[
                   styles.chipText,
                   {
-                    color: isActive ? '#ffffff' : colors.filterPillTextInactive,
+                    color: isActive ? colors.filterPillTextActive : colors.filterPillTextInactive,
                     fontFamily: isActive ? Fonts.bodyBold : Fonts.bodyMedium,
                   },
                 ]}
@@ -132,33 +133,33 @@ export function FiltresFeed({ filtres, onChange }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 12,
+    paddingVertical: Spacing.sm2,
     borderBottomWidth: 1,
-    marginHorizontal: 24,
+    marginHorizontal: Spacing.lg,
     borderRadius: 16,
-    marginTop: 8,
+    marginTop: Spacing.sm,
     paddingHorizontal: 0,
     overflow: 'hidden',
   },
   filterRow: {
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
   filterLabel: {
-    fontFamily: 'Manrope_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 11,
     textTransform: 'uppercase',
     letterSpacing: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: Spacing.md,
     marginBottom: 6,
   },
   chips: {
-    paddingHorizontal: 12,
-    gap: 8,
+    paddingHorizontal: Spacing.sm2,
+    gap: Spacing.sm,
     alignItems: 'center',
   },
   chip: {
     height: 32,
-    paddingHorizontal: 16,
+    paddingHorizontal: Spacing.md,
     borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',

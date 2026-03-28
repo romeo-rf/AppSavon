@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 import type { Profile } from '@/types'
 
 interface Props {
@@ -22,7 +23,7 @@ export function ProfilHeader({ profile, soapCount, forkCount = 0, onSignOut, onS
     <View style={[styles.container, { backgroundColor: colors.surface }]}>
       {/* Top row: avatar + settings */}
       <View style={styles.topRow}>
-        <View style={[styles.avatar, { backgroundColor: '#e7e2da' }]} accessibilityLabel={`Avatar de ${profile.username}`}>
+        <View style={[styles.avatar, { backgroundColor: colors.filterPillInactive }]} accessibilityLabel={`Avatar de ${profile.username}`}>
           <Text style={[styles.avatarText, { color: colors.primary }]}>{initials}</Text>
         </View>
         {onSettings && (
@@ -78,15 +79,15 @@ export function ProfilHeader({ profile, soapCount, forkCount = 0, onSignOut, onS
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingHorizontal: Spacing.md2,
+    paddingTop: Spacing.md2,
+    paddingBottom: Spacing.md,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: Spacing.md,
   },
   avatar: {
     width: 64,
@@ -102,8 +103,8 @@ const styles = StyleSheet.create({
   settingsBtn: {
     borderWidth: 1,
     borderRadius: 9999,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
   },
   settingsBtnText: {
     fontFamily: Fonts.bodyMedium,
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   username: {
     fontFamily: Fonts.heading,
     fontSize: 20,
-    marginBottom: 4,
+    marginBottom: Spacing.xs,
   },
   email: {
     fontFamily: Fonts.bodyMedium,
@@ -127,10 +128,10 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 20,
-    paddingTop: 16,
+    marginTop: Spacing.md2,
+    paddingTop: Spacing.md,
     borderTopWidth: 1,
-    marginBottom: 16,
+    marginBottom: Spacing.md,
   },
   stat: {
     flex: 1,
@@ -148,12 +149,12 @@ const styles = StyleSheet.create({
   statDivider: {
     width: 1,
     height: 32,
-    marginHorizontal: 8,
+    marginHorizontal: Spacing.sm,
   },
   signOutBtn: {
     borderWidth: 1,
     borderRadius: 9999,
-    paddingVertical: 12,
+    paddingVertical: Spacing.sm2,
     alignItems: 'center',
   },
   signOutText: {
