@@ -1,13 +1,33 @@
 import { View, ActivityIndicator, StyleSheet } from 'react-native'
+import { useColors } from '@/constants/colors'
 
-export function LoadingScreen() {
+interface LoadingScreenProps {
+  fullScreen?: boolean
+  size?: 'small' | 'large'
+}
+
+export function LoadingScreen({ fullScreen = true, size = 'large' }: LoadingScreenProps) {
+  const colors = useColors()
+
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color="#8B4513" accessibilityLabel="Chargement en cours" />
+    <View
+      style={[styles.container, fullScreen && styles.fullScreen]}
+      accessible
+      accessibilityLabel="Chargement en cours"
+      accessibilityRole="progressbar"
+    >
+      <ActivityIndicator size={size} color={colors.primary} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAFAF8' },
+  container: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  fullScreen: {
+    flex: 1,
+  },
 })
