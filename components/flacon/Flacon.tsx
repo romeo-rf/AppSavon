@@ -9,6 +9,8 @@ import { AlerteAllergene } from './AlerteAllergene'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useRecetteStore } from '@/store/useRecetteStore'
+import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import type { Recette, RecetteIngredient, Ingredient } from '@/types'
 
 const { width } = Dimensions.get('window')
@@ -33,6 +35,7 @@ interface Props {
 }
 
 export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPress, readonly = false, allIngredients }: Props) {
+  const colors = useColors()
   const [selected, setSelected] = useState<RecetteIngredient | null>(null)
   const [swapTarget, setSwapTarget] = useState<RecetteIngredient | null>(null)
   const [name, setName] = useState(soapName)
@@ -95,7 +98,7 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
     <View style={styles.container}>
       {!readonly && onNameChange ? (
         <TextInput
-          style={styles.nameInput}
+          style={[styles.nameInput, { color: colors.text, borderColor: colors.accent }]}
           value={name}
           onChangeText={(t) => { setName(t); onNameChange(t) }}
           placeholder="Nommez votre savon..."
@@ -103,10 +106,10 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
           maxLength={50}
         />
       ) : (
-        <Text style={styles.nameText}>{name || 'Mon savon'}</Text>
+        <Text style={[styles.nameText, { color: colors.text }]}>{name || 'Mon savon'}</Text>
       )}
 
-      <Text style={styles.zoneBadge}>
+      <Text style={[styles.zoneBadge, { color: colors.textSecondary, backgroundColor: colors.accent }]}>
         {ZONE_ICONS[recette.body_zone]} {recette.body_zone}
       </Text>
 
@@ -196,19 +199,19 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
       </View>
 
       {isEmpty && !readonly && (
-        <Text style={styles.emptyLabel}>Appuie pour ajouter des ingrédients</Text>
+        <Text style={[styles.emptyLabel, { color: colors.textSecondary }]}>Appuie pour ajouter des ingrédients</Text>
       )}
 
       {allergenResult.allergenesDansRecette.length > 0 && (
-        <View style={styles.allergenesSection}>
-          <Text style={styles.allergenesTitle}>Allergènes contenus</Text>
-          <Text style={styles.allergenesText}>{allergenResult.allergenesDansRecette.join(', ')}</Text>
+        <View style={[styles.allergenesSection, { backgroundColor: colors.accent, borderColor: colors.border }]}>
+          <Text style={[styles.allergenesTitle, { color: colors.text }]}>Allergènes contenus</Text>
+          <Text style={[styles.allergenesText, { color: colors.textSecondary }]}>{allergenResult.allergenesDansRecette.join(', ')}</Text>
         </View>
       )}
 
       {!readonly && onCapture && (
-        <TouchableOpacity style={styles.captureBtn} onPress={handleCapture} accessibilityRole="button" accessibilityLabel="Capturer le savon pour publication">
-          <Text style={styles.captureBtnText}>📸 Prêt à publier</Text>
+        <TouchableOpacity style={[styles.captureBtn, { backgroundColor: colors.primary }]} onPress={handleCapture} accessibilityRole="button" accessibilityLabel="Capturer le savon pour publication">
+          <Text style={[styles.captureBtnText, { color: colors.buttonPrimaryText }]}>📸 Prêt à publier</Text>
         </TouchableOpacity>
       )}
 
@@ -227,11 +230,11 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
       {/* Modal de remplacement par catégorie */}
       <Modal visible={!!swapTarget} transparent animationType="slide" onRequestClose={() => setSwapTarget(null)}>
         <View style={styles.swapOverlay}>
-          <TouchableOpacity style={styles.swapBackdrop} onPress={() => setSwapTarget(null)} activeOpacity={1} />
-          <View style={styles.swapPanel}>
-            <View style={styles.swapHandle} />
-            <Text style={styles.swapTitle}>Remplacer {swapTarget?.ingredient.name}</Text>
-            <Text style={styles.swapSubtitle}>Ingrédients de la même catégorie</Text>
+          <TouchableOpacity style={[styles.swapBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setSwapTarget(null)} activeOpacity={1} />
+          <View style={[styles.swapPanel, { backgroundColor: colors.surface }]}>
+            <View style={[styles.swapHandle, { backgroundColor: colors.border }]} />
+            <Text style={[styles.swapTitle, { color: colors.text }]}>Remplacer {swapTarget?.ingredient.name}</Text>
+            <Text style={[styles.swapSubtitle, { color: colors.textTertiary }]}>Ingrédients de la même catégorie</Text>
             <FlatList
               data={(allIngredients ?? []).filter(
                 i => i.category === swapTarget?.ingredient.category && i.id !== swapTarget?.ingredient.id
@@ -240,7 +243,7 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
               style={styles.swapList}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={styles.swapRow}
+                  style={[styles.swapRow, { borderBottomColor: colors.border }]}
                   onPress={() => {
                     if (!swapTarget) return
                     replaceIngredient(swapTarget.ingredient.id, { ingredient: item, pct: swapTarget.pct })
@@ -251,15 +254,15 @@ export function Flacon({ recette, soapName = '', onNameChange, onCapture, onPres
                 >
                   <View style={[styles.swapDot, { backgroundColor: item.color_hex }]} />
                   <View style={styles.swapInfo}>
-                    <Text style={styles.swapName}>{item.name}</Text>
-                    <Text style={styles.swapDesc} numberOfLines={1}>{item.description}</Text>
+                    <Text style={[styles.swapName, { color: colors.text }]}>{item.name}</Text>
+                    <Text style={[styles.swapDesc, { color: colors.textTertiary }]} numberOfLines={1}>{item.description}</Text>
                   </View>
                 </TouchableOpacity>
               )}
-              ListEmptyComponent={<Text style={styles.swapEmpty}>Aucun autre ingrédient dans cette catégorie</Text>}
+              ListEmptyComponent={<Text style={[styles.swapEmpty, { color: colors.textTertiary }]}>Aucun autre ingrédient dans cette catégorie</Text>}
             />
             <TouchableOpacity onPress={() => setSwapTarget(null)} style={styles.swapCancel} accessibilityRole="button">
-              <Text style={styles.swapCancelText}>Annuler</Text>
+              <Text style={[styles.swapCancelText, { color: colors.textTertiary }]}>Annuler</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -273,39 +276,37 @@ const styles = StyleSheet.create({
   flaconRow: { flexDirection: 'row', alignItems: 'flex-start' },
   swapCol: { position: 'relative', width: 44 },
   swapOverlay: { flex: 1, justifyContent: 'flex-end' },
-  swapBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
-  swapPanel: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingBottom: 32, maxHeight: '70%' },
-  swapHandle: { width: 40, height: 4, backgroundColor: '#E0D8D0', borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
-  swapTitle: { fontSize: 17, fontWeight: 'bold', color: '#1A1A1A', marginBottom: 4 },
-  swapSubtitle: { fontSize: 13, color: '#888', marginBottom: 12 },
+  swapBackdrop: { ...StyleSheet.absoluteFillObject },
+  swapPanel: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingBottom: 32, maxHeight: '70%' },
+  swapHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
+  swapTitle: { fontSize: 17, fontFamily: Fonts.bodySemiBold, marginBottom: 4 },
+  swapSubtitle: { fontSize: 13, marginBottom: 12 },
   swapList: { flexGrow: 0 },
-  swapRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0EDE8', gap: 12 },
+  swapRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, gap: 12 },
   swapDot: { width: 20, height: 20, borderRadius: 10 },
   swapInfo: { flex: 1 },
-  swapName: { fontSize: 15, fontWeight: '600', color: '#1A1A1A' },
-  swapDesc: { fontSize: 12, color: '#777', marginTop: 2 },
-  swapEmpty: { textAlign: 'center', color: '#888', marginTop: 24, fontSize: 14 },
+  swapName: { fontSize: 15, fontFamily: Fonts.bodySemiBold },
+  swapDesc: { fontSize: 12, marginTop: 2 },
+  swapEmpty: { textAlign: 'center', marginTop: 24, fontSize: 14 },
   swapCancel: { marginTop: 16, padding: 14, alignItems: 'center' },
-  swapCancelText: { color: '#888', fontSize: 15 },
+  swapCancelText: { fontSize: 15 },
   nameInput: {
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: Fonts.bodySemiBold,
     textAlign: 'center',
-    color: '#1A1A1A',
     borderBottomWidth: 2,
-    borderColor: '#D4A87A',
     paddingVertical: 6,
     marginBottom: 10,
     width: '80%',
   },
-  nameText: { fontSize: 22, fontWeight: '700', textAlign: 'center', color: '#1A1A1A', marginBottom: 10 },
-  zoneBadge: { fontSize: 13, color: '#8B4513', backgroundColor: '#F5ECD0', paddingHorizontal: 14, paddingVertical: 5, borderRadius: 20, marginBottom: 14, textTransform: 'capitalize', overflow: 'hidden' },
-  emptyLabel: { marginTop: 14, fontSize: 14, color: '#8B4513', fontStyle: 'italic', textAlign: 'center' },
-  allergenesSection: { marginTop: 12, padding: 12, backgroundColor: '#FFF3E0', borderRadius: 10, width: '100%', borderWidth: 1, borderColor: '#FFCC80' },
-  allergenesTitle: { fontWeight: '600', marginBottom: 4, fontSize: 13 },
-  allergenesText: { color: '#555', fontSize: 12 },
-  captureBtn: { marginTop: 12, backgroundColor: '#8B4513', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
-  captureBtnText: { color: '#fff', fontWeight: 'bold' },
+  nameText: { fontSize: 22, fontFamily: Fonts.bodySemiBold, textAlign: 'center', marginBottom: 10 },
+  zoneBadge: { fontSize: 13, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 20, marginBottom: 14, textTransform: 'capitalize', overflow: 'hidden' },
+  emptyLabel: { marginTop: 14, fontSize: 14, fontStyle: 'italic', textAlign: 'center' },
+  allergenesSection: { marginTop: 12, padding: 12, borderRadius: 10, width: '100%', borderWidth: 1 },
+  allergenesTitle: { fontFamily: Fonts.bodySemiBold, marginBottom: 4, fontSize: 13 },
+  allergenesText: { fontSize: 12 },
+  captureBtn: { marginTop: 12, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
+  captureBtnText: { fontFamily: Fonts.bodySemiBold },
   panneauOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, top: 0 },
   panneauBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
 })

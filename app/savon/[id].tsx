@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useColors } from '@/constants/colors'
-import { Fonts } from '@/constants/typography'
+import { Fonts, Typography } from '@/constants/typography'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
@@ -186,7 +186,7 @@ export default function SavonDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="Retour"
             >
-              <Ionicons name="arrow-back" size={16} color="#1a1c1b" />
+              <Ionicons name="arrow-back" size={16} color={colors.text} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -195,7 +195,7 @@ export default function SavonDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="Copier cette recette"
             >
-              <Ionicons name="copy-outline" size={17} color="#1a1c1b" />
+              <Ionicons name="copy-outline" size={17} color={colors.text} />
             </TouchableOpacity>
           </View>
         </View>
@@ -204,30 +204,30 @@ export default function SavonDetailScreen() {
         <View style={styles.infoSection}>
           {/* Row 1: Title + fork badge */}
           <View style={styles.titleRow}>
-            <Text style={styles.soapTitle} numberOfLines={2}>{soap.name}</Text>
+            <Text style={[styles.soapTitle, { color: colors.primary }]} numberOfLines={2}>{soap.name}</Text>
             <View style={styles.forkBadge}>
-              <Ionicons name="star" size={15.75 * 0.75} color="#735c00" style={{ marginRight: 4 }} />
+              <Ionicons name="star" size={15.75 * 0.75} color={colors.textSecondary} style={{ marginRight: 4 }} />
               <Text style={styles.forkBadgeText}>{soap.fork_count}</Text>
             </View>
           </View>
 
           {/* Row 2: Author */}
           <Text style={styles.authorText}>
-            <Text style={styles.authorPar}>par </Text>
-            <Text style={styles.authorHandle}>@{soap.profiles?.username ?? '...'}</Text>
+            <Text style={[styles.authorPar, { color: colors.textSecondary }]}>par </Text>
+            <Text style={[styles.authorHandle, { color: colors.primary }]}>@{soap.profiles?.username ?? '...'}</Text>
           </Text>
 
           {/* Row 3: Tags */}
           <View style={styles.tagsRow}>
-            <View style={styles.tagDefault}>
-              <Text style={styles.tagTextDefault}>{formatLabel[soap.format] ?? soap.format.toUpperCase()}</Text>
+            <View style={[styles.tagDefault, { backgroundColor: colors.border }]}>
+              <Text style={[styles.tagTextDefault, { color: colors.textSecondary }]}>{formatLabel[soap.format] ?? soap.format.toUpperCase()}</Text>
             </View>
-            <View style={styles.tagDefault}>
-              <Text style={styles.tagTextDefault}>{zoneLabel[soap.body_zone] ?? soap.body_zone.toUpperCase()}</Text>
+            <View style={[styles.tagDefault, { backgroundColor: colors.border }]}>
+              <Text style={[styles.tagTextDefault, { color: colors.textSecondary }]}>{zoneLabel[soap.body_zone] ?? soap.body_zone.toUpperCase()}</Text>
             </View>
             {soap.scent_profile !== 'neutre' && (
-              <View style={styles.tagDefault}>
-                <Text style={styles.tagTextDefault}>{scentLabel[soap.scent_profile] ?? soap.scent_profile.toUpperCase()}</Text>
+              <View style={[styles.tagDefault, { backgroundColor: colors.border }]}>
+                <Text style={[styles.tagTextDefault, { color: colors.textSecondary }]}>{scentLabel[soap.scent_profile] ?? soap.scent_profile.toUpperCase()}</Text>
               </View>
             )}
             {soap.target_problem && soap.target_problem !== 'aucun' && (
@@ -252,8 +252,8 @@ export default function SavonDetailScreen() {
         <View style={styles.contentSection}>
 
           {/* Visualisation Atelier card */}
-          <View style={styles.atelierCard}>
-            <Text style={styles.atelierLabel}>VISUALISATION ATELIER</Text>
+          <View style={[styles.atelierCard, { backgroundColor: colors.background }]}>
+            <Text style={[styles.atelierLabel, { color: colors.overlay }]}>VISUALISATION ATELIER</Text>
             <View style={styles.atelierFlaconWrapper}>
               <Flacon
                 recette={{
@@ -272,28 +272,28 @@ export default function SavonDetailScreen() {
                 readonly
               />
             </View>
-            <Text style={styles.atelierCaption}>Composition stratifiée par densité</Text>
+            <Text style={[styles.atelierCaption, { color: colors.textSecondary }]}>Composition stratifiée par densité</Text>
           </View>
 
           {/* Ingrédients Précieux section */}
           <View>
-            <Text style={styles.ingredientsSectionTitle}>Ingrédients Précieux</Text>
+            <Text style={[styles.ingredientsSectionTitle, { color: colors.primary }]}>Ingrédients Précieux</Text>
             <View style={styles.ingredientsList}>
               {soap.ingredients.map((ri: RecetteIngredient) => (
-                <View key={ri.ingredient.id} style={styles.ingredientRow}>
-                  <View style={styles.ingredientIconBox}>
+                <View key={ri.ingredient.id} style={[styles.ingredientRow, { backgroundColor: colors.surface }]}>
+                  <View style={[styles.ingredientIconBox, { backgroundColor: colors.primary + '0D' }]}>
                     <Ionicons
                       name={categoryIcon(ri.ingredient.category) as any}
                       size={18}
-                      color="#6c2f00"
+                      color={colors.primary}
                     />
                   </View>
                   <View style={styles.ingredientInfo}>
-                    <Text style={styles.ingredientName} numberOfLines={1}>
+                    <Text style={[styles.ingredientName, { color: colors.text }]} numberOfLines={1}>
                       {ri.ingredient.name}
-                      <Text style={styles.ingredientPct}>  {ri.pct}%</Text>
+                      <Text style={[styles.ingredientPct, { color: colors.textTertiary }]}>  {ri.pct}%</Text>
                     </Text>
-                    <Text style={styles.ingredientDesc} numberOfLines={2}>
+                    <Text style={[styles.ingredientDesc, { color: colors.textSecondary }]} numberOfLines={2}>
                       {ri.ingredient.description}
                     </Text>
                   </View>
@@ -303,9 +303,9 @@ export default function SavonDetailScreen() {
           </View>
 
           {/* Le Mot de la Créatrice card */}
-          <View style={styles.motCard}>
-            <Text style={styles.motTitle}>Le Mot de la Créatrice</Text>
-            <Text style={styles.motDesc}>{motCreatrice}</Text>
+          <View style={[styles.motCard, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
+            <Text style={[styles.motTitle, { color: colors.buttonPrimaryText }]}>Le Mot de la Créatrice</Text>
+            <Text style={[styles.motDesc, { color: colors.buttonPrimaryText }]}>{motCreatrice}</Text>
           </View>
 
         </View>
@@ -315,16 +315,16 @@ export default function SavonDetailScreen() {
       </ScrollView>
 
       {/* ─── Bottom sticky bar ─── */}
-      <View style={styles.stickyBar}>
+      <View style={[styles.stickyBar, { backgroundColor: colors.surface }]}>
         <TouchableOpacity
-          style={styles.commanderBtn}
+          style={[styles.commanderBtn, { backgroundColor: colors.primary }]}
           onPress={handleCommander}
           accessibilityRole="button"
           accessibilityLabel="Commander ce savon"
           activeOpacity={0.85}
         >
-          <Ionicons name="bag-outline" size={16} color="#ffffff" />
-          <Text style={styles.commanderBtnText}>Commander</Text>
+          <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
+          <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>Commander</Text>
         </TouchableOpacity>
       </View>
 
@@ -393,9 +393,8 @@ const styles = StyleSheet.create({
   },
   soapTitle: {
     flex: 1,
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: Fonts.headingExtraBold,
     fontSize: 30,
-    color: '#6c2f00',
     letterSpacing: -0.75,
   },
   forkBadge: {
@@ -409,7 +408,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   forkBadgeText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
     color: '#735c00',
   },
@@ -417,14 +416,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   authorPar: {
-    fontFamily: 'PlusJakartaSans_500Medium',
+    fontFamily: Fonts.bodyMedium,
     fontSize: 16,
-    color: '#54433a',
   },
   authorHandle: {
-    fontFamily: 'PlusJakartaSans_600SemiBold',
+    fontFamily: Fonts.bodySemiBold,
     fontSize: 16,
-    color: '#6c2f00',
   },
   tagsRow: {
     flexDirection: 'row',
@@ -433,15 +430,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   tagDefault: {
-    backgroundColor: '#e8e8e6',
     borderRadius: 9999,
     paddingVertical: 3,
     paddingHorizontal: 12,
   },
   tagTextDefault: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 11,
-    color: '#54433a',
     letterSpacing: 0.55,
   },
   tagGolden: {
@@ -451,7 +446,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   tagTextGolden: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 11,
     color: '#735c00',
     letterSpacing: 0.55,
@@ -479,7 +474,6 @@ const styles = StyleSheet.create({
 
   /* Visualisation Atelier card */
   atelierCard: {
-    backgroundColor: 'rgba(244,244,242,0.5)',
     borderRadius: 24,
     height: 312.5,
     alignItems: 'center',
@@ -489,9 +483,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   atelierLabel: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 11,
-    color: 'rgba(108,47,0,0.6)',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
     alignSelf: 'flex-start',
@@ -517,16 +510,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.5)',
   },
   atelierCaption: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: 'rgba(84,67,58,0.7)',
   },
 
   /* Ingrédients Précieux */
   ingredientsSectionTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 20,
-    color: '#6c2f00',
     letterSpacing: -0.5,
     marginBottom: 16,
   },
@@ -536,7 +527,6 @@ const styles = StyleSheet.create({
   ingredientRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     height: 72,
     paddingHorizontal: 16,
@@ -551,7 +541,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(108,47,0,0.05)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -560,44 +549,37 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   ingredientName: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 14,
-    color: '#1a1c1b',
     marginBottom: 2,
   },
   ingredientPct: {
     fontFamily: Fonts.bodyMedium,
     fontSize: 12,
-    color: '#877369',
   },
   ingredientDesc: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 12,
-    color: '#54433a',
     lineHeight: 16,
   },
 
   /* Mot de la Créatrice card */
   motCard: {
-    backgroundColor: '#6c2f00',
     borderRadius: 24,
     padding: 32,
-    shadowColor: '#6c2f00',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 16,
     elevation: 8,
   },
   motTitle: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: Fonts.heading,
     fontSize: 18,
-    color: '#ffffff',
     marginBottom: 12,
   },
   motDesc: {
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: Fonts.bodyRegular,
     fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
     lineHeight: 22.75,
   },
 
@@ -607,7 +589,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(255,255,255,0.95)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(218,194,182,0.1)',
     paddingBottom: 32,
@@ -615,7 +596,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   commanderBtn: {
-    backgroundColor: '#6c2f00',
     height: 56,
     borderRadius: 16,
     flexDirection: 'row',
@@ -624,8 +604,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   commanderBtnText: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: Fonts.headingExtraBold,
     fontSize: 16,
-    color: '#ffffff',
   },
 })

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/constants/colors'
+import { Fonts } from '@/constants/typography'
 import { supabase } from '@/lib/supabase'
 import { generateRecette } from '@/lib/scoring'
 import { useRecetteStore } from '@/store/useRecetteStore'
@@ -260,17 +261,17 @@ export default function CreerScreen() {
 
             {/* Composition */}
             {recette.ingredients.length > 0 && (
-              <View style={styles.compositionCard}>
+              <View style={[styles.compositionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Text style={[styles.compositionTitle, { color: colors.text }]}>Composition</Text>
                 {[...recette.ingredients]
                   .sort((a, b) => b.pct - a.pct)
                   .map(item => (
-                    <View key={item.ingredient.id} style={styles.ingredientRow}>
+                    <View key={item.ingredient.id} style={[styles.ingredientRow, { borderBottomColor: colors.border }]}>
                       <View style={[styles.ingredientDot, { backgroundColor: item.ingredient.color_hex }]} />
                       <View style={styles.ingredientInfo}>
                         <Text style={[styles.ingredientName, { color: colors.text }]}>{item.ingredient.name}</Text>
                         {item.ingredient.description ? (
-                          <Text style={styles.ingredientDesc} numberOfLines={1}>{item.ingredient.description}</Text>
+                          <Text style={[styles.ingredientDesc, { color: colors.textTertiary }]} numberOfLines={1}>{item.ingredient.description}</Text>
                         ) : null}
                       </View>
                       <Text style={[styles.ingredientPct, { color: colors.primary }]}>{item.pct}%</Text>
@@ -291,7 +292,7 @@ export default function CreerScreen() {
             <View style={styles.secondaryActionRow}>
               <TouchableOpacity
                 style={[styles.secondaryBtn, {
-                  borderColor: recette.ingredients.length === 0 ? '#C8B8AA' : colors.primary,
+                  borderColor: recette.ingredients.length === 0 ? colors.border : colors.primary,
                 }]}
                 onPress={handlePartager}
                 disabled={recette.ingredients.length === 0}
@@ -299,7 +300,7 @@ export default function CreerScreen() {
                 accessibilityLabel="Partager ce savon"
               >
                 <Text style={[styles.secondaryBtnText, {
-                  color: recette.ingredients.length === 0 ? '#C8B8AA' : colors.primary,
+                  color: recette.ingredients.length === 0 ? colors.border : colors.primary,
                 }]}>Partager</Text>
               </TouchableOpacity>
             </View>
@@ -312,7 +313,7 @@ export default function CreerScreen() {
 
       {/* Sticky CTA button — shown on flacon step */}
       {showStickyButton && (
-        <View style={styles.stickyButtonContainer}>
+        <View style={[styles.stickyButtonContainer, { backgroundColor: colors.background }]}>
           <PrimaryButton
             label="Commander"
             onPress={handleCommander}
@@ -347,11 +348,9 @@ const styles = StyleSheet.create({
   compositionCard: {
     marginHorizontal: 20,
     marginBottom: 20,
-    backgroundColor: '#FFFDF9',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#EDE8E0',
   },
   compositionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 4 },
   ingredientRow: {
@@ -360,12 +359,11 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0EDE8',
   },
   ingredientDot: { width: 12, height: 12, borderRadius: 6 },
   ingredientInfo: { flex: 1 },
-  ingredientName: { fontSize: 14, fontWeight: '600' },
-  ingredientDesc: { fontSize: 11, color: '#999', marginTop: 2 },
+  ingredientName: { fontSize: 14, fontWeight: '600', fontFamily: Fonts.bodySemiBold },
+  ingredientDesc: { fontSize: 11, marginTop: 2 },
   ingredientPct: { fontSize: 14, fontWeight: '700', minWidth: 36, textAlign: 'right' },
   addIngredientBtn: { marginTop: 10, alignItems: 'center', paddingVertical: 8 },
   addIngredientText: { fontSize: 14, fontWeight: '600' },
@@ -387,6 +385,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     paddingBottom: 32,
     paddingTop: 16,
-    backgroundColor: '#fafaf8',
   },
 })
