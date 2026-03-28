@@ -26,6 +26,7 @@ export const LightColors = {
   // Button disabled
   buttonDisabledBg: '#d4cfc8',
   buttonDisabledText: '#a09990',
+  buttonPrimaryText: '#ffffff',
 } as const
 
 export const DarkColors = {
@@ -54,6 +55,7 @@ export const DarkColors = {
   // Button disabled
   buttonDisabledBg: '#3A2E24',
   buttonDisabledText: '#6A5A50',
+  buttonPrimaryText: '#ffffff',
 } as const
 
 export type ColorTheme = {
@@ -80,6 +82,7 @@ export type ColorTheme = {
   inputError: string
   buttonDisabledBg: string
   buttonDisabledText: string
+  buttonPrimaryText: string
 }
 
 export function useColors(): ColorTheme {

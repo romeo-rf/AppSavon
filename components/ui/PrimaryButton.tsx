@@ -44,14 +44,14 @@ export function PrimaryButton({
         style={styles.button}
       >
         {loading ? (
-          <ActivityIndicator color="#fff" accessibilityLabel="Chargement" />
+          <ActivityIndicator color={colors.buttonPrimaryText} accessibilityLabel="Chargement" />
         ) : (
           <>
-            <Text style={[styles.label, isDisabled && { color: colors.buttonDisabledText }]}>
+            <Text style={[Typography.ctaButton, { color: isDisabled ? colors.buttonDisabledText : colors.buttonPrimaryText }]}>
               {label}
             </Text>
             {showArrow && (
-              <Text style={[styles.arrow, isDisabled && { color: colors.buttonDisabledText }]}>
+              <Text style={[Typography.ctaButton, { color: isDisabled ? colors.buttonDisabledText : colors.buttonPrimaryText }]}>
                 →
               </Text>
             )}
@@ -74,13 +74,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     ...Shadows.lg,
-  },
-  label: {
-    ...Typography.ctaButton,
-    color: '#ffffff',
-  },
-  arrow: {
-    ...Typography.ctaButton,
-    color: '#ffffff',
   },
 })
