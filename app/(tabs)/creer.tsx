@@ -41,8 +41,6 @@ const STEP_INDEX: Record<WizardStep, number> = {
 }
 const TOTAL_STEPS = 7
 
-// Steps that accept a tap-to-advance (i.e. selection auto-advances, no explicit CTA needed)
-const AUTO_ADVANCE_STEPS: WizardStep[] = ['format', 'zone', 'peau', 'probleme', 'texture', 'mousse', 'forme']
 
 export default function CreerScreen() {
   const colors = useColors()
@@ -58,6 +56,7 @@ export default function CreerScreen() {
   const [allIngredients, setAllIngredients] = useState<Ingredient[]>([])
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pendingValue, setPendingValue] = useState<any>(null)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -69,6 +68,7 @@ export default function CreerScreen() {
   }, [])
 
   const goTo = (next: WizardStep) => {
+    setPendingValue(null)
     Animated.sequence([
       Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
       Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
@@ -76,48 +76,65 @@ export default function CreerScreen() {
     setStep(next)
   }
 
-  const handleFormat = (f: SoapFormat) => {
-    setFormat(f)
-    const shape: SoapShape = f === 'liquide' ? 'bouteille_pompe' : 'rectangle'
-    initRecette(f, shape)
-    goTo('zone')
-  }
+  const handleFormat = (f: SoapFormat) => setPendingValue(f)
+  const handleZone = (z: BodyZone) => setPendingValue(z)
+  const handlePeau = (skinType: SkinType | SkinTypeCheveux) => setPendingValue(skinType)
+  const handleProbleme = (problem: Problem) => setPendingValue(problem)
+  const handleTexture = (texture: Texture) => setPendingValue(texture)
+  const handleMousse = (mousse: Mousse) => setPendingValue(mousse)
+  const handleForme = (shape: SoapShape) => setPendingValue(shape)
 
-  const handleZone = (z: BodyZone) => {
-    setZone(z)
-    if (recette) setRecette({ ...recette, body_zone: z })
-    goTo('peau')
-  }
-
-  const handlePeau = (skinType: SkinType | SkinTypeCheveux) => {
-    if (recette) setRecette({ ...recette, skin_type: skinType })
-    goTo('probleme')
-  }
-
-  const handleProbleme = (problem: Problem) => {
-    if (recette) setRecette({ ...recette, target_problem: problem })
-    goTo('texture')
-  }
-
-  const handleTexture = (texture: Texture) => {
-    setTexture(texture)
-    goTo('mousse')
-  }
-
-  const handleMousse = (mousse: Mousse) => {
-    setMousse(mousse)
-    if (format === 'liquide') {
-      generateAndPour()
-      goTo('flacon')
-    } else {
-      goTo('forme')
+  const handleConfirm = () => {
+    if (pendingValue === null) return
+    switch (step) {
+      case 'format': {
+        const f = pendingValue as SoapFormat
+        setFormat(f)
+        const shape: SoapShape = f === 'liquide' ? 'bouteille_pompe' : 'rectangle'
+        initRecette(f, shape)
+        goTo('zone')
+        break
+      }
+      case 'zone': {
+        const z = pendingValue as BodyZone
+        setZone(z)
+        if (recette) setRecette({ ...recette, body_zone: z })
+        goTo('peau')
+        break
+      }
+      case 'peau': {
+        if (recette) setRecette({ ...recette, skin_type: pendingValue })
+        goTo('probleme')
+        break
+      }
+      case 'probleme': {
+        if (recette) setRecette({ ...recette, target_problem: pendingValue })
+        goTo('texture')
+        break
+      }
+      case 'texture': {
+        setTexture(pendingValue)
+        goTo('mousse')
+        break
+      }
+      case 'mousse': {
+        setMousse(pendingValue)
+        if (format === 'liquide') {
+          generateAndPour()
+          goTo('flacon')
+        } else {
+          goTo('forme')
+        }
+        break
+      }
+      case 'forme': {
+        const shape = pendingValue as SoapShape
+        if (recette) setRecette({ ...recette, shape })
+        generateAndPour(shape)
+        goTo('flacon')
+        break
+      }
     }
-  }
-
-  const handleForme = (shape: SoapShape) => {
-    if (recette) setRecette({ ...recette, shape })
-    generateAndPour(shape)
-    goTo('flacon')
   }
 
   const generateAndPour = (shape?: SoapShape) => {
@@ -223,8 +240,8 @@ export default function CreerScreen() {
     if (p) goTo(p)
   }
 
-  const isAutoAdvance = AUTO_ADVANCE_STEPS.includes(step)
   const showStickyButton = step === 'flacon'
+  const showContinuerButton = step !== 'flacon' && pendingValue !== null
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -245,13 +262,13 @@ export default function CreerScreen() {
 
       {/* Step content */}
       <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
-        {step === 'format' && <StepFormat onSelect={handleFormat} />}
-        {step === 'zone' && <StepZone onSelect={handleZone} />}
-        {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} />}
-        {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} />}
-        {step === 'texture' && <StepTexture onSelect={handleTexture} selected={recette?.texture} />}
-        {step === 'mousse' && <StepMousse onSelect={handleMousse} selected={recette?.mousse} />}
-        {step === 'forme' && <StepForme onSelect={handleForme} />}
+        {step === 'format' && <StepFormat onSelect={handleFormat} selected={pendingValue} />}
+        {step === 'zone' && <StepZone onSelect={handleZone} selected={pendingValue} />}
+        {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} selected={pendingValue} />}
+        {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} selected={pendingValue} />}
+        {step === 'texture' && <StepTexture onSelect={handleTexture} selected={pendingValue} />}
+        {step === 'mousse' && <StepMousse onSelect={handleMousse} selected={pendingValue} />}
+        {step === 'forme' && <StepForme onSelect={handleForme} selected={pendingValue} />}
 
         {step === 'flacon' && recette && (
           <ScrollView
@@ -345,6 +362,16 @@ export default function CreerScreen() {
             onPress={handleCommander}
             disabled={saving || !recette || recette.ingredients.length === 0}
             loading={saving}
+          />
+        </View>
+      )}
+
+      {showContinuerButton && (
+        <View style={[styles.stickyButtonContainer, { backgroundColor: colors.background }]}>
+          <PrimaryButton
+            label="Continuer"
+            onPress={handleConfirm}
+            showArrow
           />
         </View>
       )}
