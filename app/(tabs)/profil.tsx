@@ -157,7 +157,13 @@ export default function ProfilScreen() {
             marginBottom: 16,
           },
         ]}
-        onPress={() => router.push(`/savon/${item.id}`)}
+        onPress={() => {
+          if (openCardId === item.id) {
+            setOpenCardId(null)
+            return
+          }
+          router.push(`/savon/${item.id}`)
+        }}
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={`Voir ${item.name}`}
@@ -328,6 +334,7 @@ export default function ProfilScreen() {
           !isGrid && { paddingHorizontal: 16, paddingTop: 16 },
         ]}
         showsVerticalScrollIndicator={false}
+        onScrollBeginDrag={() => setOpenCardId(null)}
         ListHeaderComponent={
           <>
             {/* ── Profile section ── */}
