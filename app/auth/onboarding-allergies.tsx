@@ -1,74 +1,246 @@
 import { useState } from 'react'
-import { View, Text, TouchableOpacity, FlatList, StyleSheet } from 'react-native'
-import { useRouter } from 'expo-router'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+} from 'react-native'
+import { useRouter, useLocalSearchParams } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
+import { Chip } from '@/components/ui/Chip'
+import { PrimaryButton } from '@/components/ui/PrimaryButton'
+import { useColors } from '@/constants/colors'
+import { Fonts, Typography } from '@/constants/typography'
+import { Spacing } from '@/constants/spacing'
 
-const EU26_ALLERGENES = [
-  'amyl_cinnamal', 'benzyl_alcohol', 'cinnamyl_alcohol', 'citral', 'eugenol',
-  'hydroxycitronellal', 'isoeugenol', 'benzyl_salicylate', 'cinnamal', 'coumarin',
-  'geraniol', 'hydroxyisohexyl', 'benzyl_cinnamate', 'farnesol', 'linalool',
-  'benzyl_benzoate', 'citronellol', 'hexyl_cinnamal', 'limonene', 'menthol',
-  'alpha_isomethyl_ionone', 'amande', 'gluten', 'propolis', 'asteraceae', 'terpinene',
+const ALLERGENES: { key: string; label: string }[] = [
+  { key: 'amyl_cinnamal',          label: 'Cinnamaldéhyde amylique' },
+  { key: 'benzyl_alcohol',         label: 'Alcool benzylique' },
+  { key: 'cinnamyl_alcohol',       label: 'Alcool cinnamylique' },
+  { key: 'citral',                 label: 'Citral' },
+  { key: 'eugenol',                label: 'Eugénol' },
+  { key: 'hydroxycitronellal',     label: 'Hydroxycitronellal' },
+  { key: 'isoeugenol',             label: 'Isoeugénol' },
+  { key: 'benzyl_salicylate',      label: 'Salicylate de benzyle' },
+  { key: 'cinnamal',               label: 'Cinnamaldéhyde' },
+  { key: 'coumarin',               label: 'Coumarine' },
+  { key: 'geraniol',               label: 'Géraniol' },
+  { key: 'hydroxyisohexyl',        label: 'Hydroxyisohexyl 3-cyclohexène' },
+  { key: 'benzyl_cinnamate',       label: 'Cinnamate de benzyle' },
+  { key: 'farnesol',               label: 'Farnésol' },
+  { key: 'linalool',               label: 'Linalool' },
+  { key: 'benzyl_benzoate',        label: 'Benzoate de benzyle' },
+  { key: 'citronellol',            label: 'Citronellol' },
+  { key: 'hexyl_cinnamal',         label: 'Cinnamaldéhyde hexylique' },
+  { key: 'limonene',               label: 'Limonène' },
+  { key: 'menthol',                label: 'Menthol' },
+  { key: 'alpha_isomethyl_ionone', label: 'Alpha-isométhyl ionone' },
+  { key: 'amande',                 label: 'Amande' },
+  { key: 'gluten',                 label: 'Gluten' },
+  { key: 'propolis',               label: 'Propolis' },
+  { key: 'asteraceae',             label: 'Astéracées (composites)' },
+  { key: 'terpinene',              label: 'Terpinène' },
 ]
 
 export default function OnboardingAllergiesScreen() {
-  const [selected, setSelected] = useState<string[]>([])
-  const { session, fetchProfile } = useAuthStore()
+  const colors = useColors()
+  const insets = useSafeAreaInsets()
   const router = useRouter()
+  const { from } = useLocalSearchParams<{ from?: string }>()
+  const isSettings = from === 'settings'
 
-  const toggle = (a: string) =>
-    setSelected(prev => prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a])
+  const { session, profile, fetchProfile } = useAuthStore()
+
+  const [selected, setSelected] = useState<string[]>(
+    isSettings ? (profile?.allergies ?? []) : []
+  )
+  const [loading, setLoading] = useState(false)
+
+  const toggle = (key: string) =>
+    setSelected(prev =>
+      prev.includes(key) ? prev.filter(x => x !== key) : [...prev, key]
+    )
 
   const handleSave = async () => {
+    setLoading(true)
     if (session) {
-      await supabase.from('profiles').update({ allergies: selected }).eq('id', session.user.id)
+      await supabase
+        .from('profiles')
+        .update({ allergies: selected })
+        .eq('id', session.user.id)
       await fetchProfile(session.user.id)
     }
-    router.replace('/(tabs)')
+    setLoading(false)
+    if (isSettings) {
+      router.back()
+    } else {
+      router.replace('/(tabs)')
+    }
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Vos allergies</Text>
-      <Text style={styles.subtitle}>Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.</Text>
-      <FlatList
-        data={EU26_ALLERGENES}
-        keyExtractor={i => i}
-        numColumns={2}
-        renderItem={({ item }) => (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* Header — settings mode only */}
+      {isSettings && (
+        <View
+          style={[
+            styles.header,
+            {
+              paddingTop: insets.top,
+              backgroundColor: colors.background,
+              borderBottomColor: colors.border,
+            },
+          ]}
+        >
           <TouchableOpacity
-            style={[styles.item, selected.includes(item) && styles.itemSelected]}
-            onPress={() => toggle(item)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected.includes(item) }}
-            accessibilityLabel={item.replace(/_/g, ' ')}
+            style={styles.backBtn}
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Retour"
           >
-            <Text style={[styles.itemText, selected.includes(item) && styles.itemTextSelected]}>
-              {item.replace(/_/g, ' ')}
+            <Ionicons name="arrow-back" size={22} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>
+            Mes allergies
+          </Text>
+          <View style={styles.backBtn} />
+        </View>
+      )}
+
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: isSettings ? Spacing.lg : insets.top + Spacing.xl,
+            paddingBottom: insets.bottom + Spacing.xl,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Title — onboarding mode only */}
+        {!isSettings && (
+          <>
+            <Text style={[Typography.wizardTitle, { color: colors.text }]}>
+              Vos allergies
+            </Text>
+            <Text
+              style={[
+                Typography.body,
+                { color: colors.textSecondary, marginTop: Spacing.sm, marginBottom: Spacing.lg },
+              ]}
+            >
+              Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.
+            </Text>
+          </>
+        )}
+
+        {/* Settings mode subtitle */}
+        {isSettings && (
+          <Text
+            style={[
+              Typography.body,
+              { color: colors.textSecondary, marginBottom: Spacing.lg },
+            ]}
+          >
+            Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.
+          </Text>
+        )}
+
+        {/* Counter */}
+        <Text
+          style={[
+            Typography.labelCounter,
+            { color: colors.textTertiary, marginBottom: Spacing.md },
+          ]}
+        >
+          {selected.length} sélectionné{selected.length > 1 ? 's' : ''}
+        </Text>
+
+        {/* Chips */}
+        <View style={styles.chips}>
+          {ALLERGENES.map(({ key, label }) => (
+            <Chip
+              key={key}
+              label={label}
+              selected={selected.includes(key)}
+              onPress={() => toggle(key)}
+              accessibilityLabel={label}
+              accessibilityHint={
+                selected.includes(key)
+                  ? 'Appuyer pour désélectionner'
+                  : 'Appuyer pour sélectionner'
+              }
+            />
+          ))}
+        </View>
+
+        {/* CTA */}
+        <View style={{ marginTop: Spacing.xl }}>
+          <PrimaryButton
+            label={isSettings ? 'Enregistrer' : 'Enregistrer et continuer'}
+            onPress={handleSave}
+            loading={loading}
+            disabled={loading}
+            showArrow={!loading && !isSettings}
+            accessibilityLabel={
+              isSettings ? 'Enregistrer mes allergies' : 'Enregistrer et continuer'
+            }
+          />
+        </View>
+
+        {/* Skip — onboarding only */}
+        {!isSettings && (
+          <TouchableOpacity
+            onPress={() => router.replace('/(tabs)')}
+            accessibilityRole="link"
+            accessibilityLabel="Passer cette étape"
+            style={{ marginTop: Spacing.md }}
+          >
+            <Text
+              style={[
+                Typography.body,
+                { color: colors.textTertiary, textAlign: 'center' },
+              ]}
+            >
+              Passer cette étape
             </Text>
           </TouchableOpacity>
         )}
-      />
-      <TouchableOpacity style={styles.button} onPress={handleSave} accessibilityRole="button" accessibilityLabel="Enregistrer mes allergies et continuer">
-        <Text style={styles.buttonText}>Enregistrer et continuer</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.replace('/(tabs)')} accessibilityRole="link">
-        <Text style={styles.skip}>Passer cette étape</Text>
-      </TouchableOpacity>
+      </ScrollView>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: '#FAFAF8' },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 8, marginTop: 40, color: '#1A1A1A' },
-  subtitle: { color: '#555', marginBottom: 16, lineHeight: 22 },
-  item: { flex: 1, margin: 4, padding: 10, borderRadius: 8, backgroundColor: '#F5F0E8', alignItems: 'center' },
-  itemSelected: { backgroundColor: '#8B4513' },
-  itemText: { fontSize: 12, textAlign: 'center', color: '#333' },
-  itemTextSelected: { color: '#fff', fontWeight: '600' },
-  button: { backgroundColor: '#8B4513', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 16 },
-  buttonText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-  skip: { textAlign: 'center', color: '#888', marginTop: 12, fontSize: 14 },
+  root: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.sm2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  backBtn: {
+    width: 36,
+  },
+  headerTitle: {
+    fontFamily: Fonts.heading,
+    fontSize: 17,
+    letterSpacing: -0.4,
+  },
+  scroll: {
+    paddingHorizontal: Spacing.lg,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
 })
