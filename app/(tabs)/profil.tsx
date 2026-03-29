@@ -162,17 +162,19 @@ export default function ProfilScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Voir ${item.name}`}
       >
-        {/* Photo */}
-        {item.image_url ? (
-          <Image
-            source={optimizeImageUrl(item.image_url, 400)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            transition={150}
-            recyclingKey={item.id}
-          />
-        ) : null}
+        {/* Image avec clipping indépendant */}
+        <View style={styles.imageClip}>
+          {item.image_url ? (
+            <Image
+              source={optimizeImageUrl(item.image_url, 400)}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={150}
+              recyclingKey={item.id}
+            />
+          ) : null}
+        </View>
 
         {/* Public/Privé badge */}
         <View
@@ -442,8 +444,12 @@ const styles = StyleSheet.create({
   // ── Soap grid card ────────────────────────────────────────────────────────────
   gridCard: {
     borderRadius: 12,
-    overflow: 'hidden',
     position: 'relative',
+  },
+  imageClip: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 12,
+    overflow: 'hidden',
   },
   gridBadge: {
     position: 'absolute',
