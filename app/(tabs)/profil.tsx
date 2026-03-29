@@ -256,7 +256,7 @@ export default function ProfilScreen() {
         columnWrapperStyle={isGrid ? styles.columnWrapper : undefined}
         contentContainerStyle={[
           styles.listContent,
-          isGrid && { paddingHorizontal: 16, paddingTop: 24 },
+          isGrid && { paddingHorizontal: 16, paddingTop: 32 },
           !isGrid && { paddingHorizontal: 16, paddingTop: 16 },
         ]}
         showsVerticalScrollIndicator={false}
