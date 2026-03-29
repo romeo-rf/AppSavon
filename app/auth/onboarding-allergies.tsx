@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  Alert,
 } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,6 +47,9 @@ const ALLERGENES: { key: string; label: string }[] = [
   { key: 'terpinene',              label: 'Terpinène' },
 ]
 
+const SUBTITLE =
+  'Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.'
+
 export default function OnboardingAllergiesScreen() {
   const colors = useColors()
   const insets = useSafeAreaInsets()
@@ -66,15 +70,28 @@ export default function OnboardingAllergiesScreen() {
     )
 
   const handleSave = async () => {
+    if (!session) {
+      Alert.alert('Erreur', 'Vous devez être connecté pour enregistrer vos allergies.')
+      return
+    }
+
     setLoading(true)
-    if (session) {
-      await supabase
+    try {
+      const { error } = await supabase
         .from('profiles')
         .update({ allergies: selected })
         .eq('id', session.user.id)
+
+      if (error) {
+        Alert.alert('Erreur', "Impossible d'enregistrer vos allergies. Veuillez réessayer.")
+        return
+      }
+
       await fetchProfile(session.user.id)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
+
     if (isSettings) {
       router.back()
     } else {
@@ -133,7 +150,7 @@ export default function OnboardingAllergiesScreen() {
                 { color: colors.textSecondary, marginTop: Spacing.sm, marginBottom: Spacing.lg },
               ]}
             >
-              Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.
+              {SUBTITLE}
             </Text>
           </>
         )}
@@ -146,7 +163,7 @@ export default function OnboardingAllergiesScreen() {
               { color: colors.textSecondary, marginBottom: Spacing.lg },
             ]}
           >
-            Sélectionnez vos allergènes connus. Cette information protège votre peau lors de la création de savons.
+            {SUBTITLE}
           </Text>
         )}
 
@@ -179,7 +196,7 @@ export default function OnboardingAllergiesScreen() {
         </View>
 
         {/* CTA */}
-        <View style={{ marginTop: Spacing.xl }}>
+        <View style={styles.cta}>
           <PrimaryButton
             label={isSettings ? 'Enregistrer' : 'Enregistrer et continuer'}
             onPress={handleSave}
@@ -196,7 +213,7 @@ export default function OnboardingAllergiesScreen() {
         {!isSettings && (
           <TouchableOpacity
             onPress={() => router.replace('/(tabs)')}
-            accessibilityRole="link"
+            accessibilityRole="button"
             accessibilityLabel="Passer cette étape"
             style={{ marginTop: Spacing.md }}
           >
@@ -242,5 +259,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.sm,
+  },
+  cta: {
+    marginTop: Spacing.xl,
   },
 })
