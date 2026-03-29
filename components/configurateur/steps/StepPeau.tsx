@@ -8,6 +8,7 @@ import type { BodyZone, SkinType, SkinTypeCheveux } from '@/types'
 interface Props {
   zone: BodyZone
   onSelect: (skinType: SkinType | SkinTypeCheveux) => void
+  selected?: SkinType | SkinTypeCheveux | null
 }
 
 // Photos pour les types de peau principaux (null = placeholder jusqu'à ce que les images soient fournies)
@@ -45,7 +46,7 @@ const OPTIONS_CHEVEUX: { value: SkinTypeCheveux; label: string; icon: string }[]
   { value: 'lisses', label: 'Lisses', icon: 'remove-circle-outline' },
 ]
 
-export function StepPeau({ zone, onSelect }: Props) {
+export function StepPeau({ zone, onSelect, selected }: Props) {
   const colors = useColors()
   const isCheveux = zone === 'cheveux'
   const title = isCheveux ? 'Votre type de cheveux' : 'Votre peau'
@@ -58,7 +59,11 @@ export function StepPeau({ zone, onSelect }: Props) {
           {OPTIONS_CHEVEUX.map(opt => (
             <TouchableOpacity
               key={opt.value}
-              style={[styles.pill, { backgroundColor: colors.filterPillInactive }]}
+              style={[
+                styles.pill,
+                { backgroundColor: colors.filterPillInactive },
+                selected === opt.value && { backgroundColor: colors.primary + '20', borderWidth: 1, borderColor: colors.primary },
+              ]}
               onPress={() => onSelect(opt.value as any)}
               accessibilityRole="button"
               accessibilityLabel={opt.label}
@@ -87,7 +92,11 @@ export function StepPeau({ zone, onSelect }: Props) {
           return (
             <TouchableOpacity
               key={opt.value}
-              style={[styles.card, { backgroundColor: colors.border }]}
+              style={[
+                styles.card,
+                { backgroundColor: colors.border },
+                selected === opt.value && { borderWidth: 2, borderColor: colors.primary },
+              ]}
               onPress={() => onSelect(opt.value as any)}
               activeOpacity={0.85}
               accessibilityRole="button"
@@ -112,7 +121,11 @@ export function StepPeau({ zone, onSelect }: Props) {
         const photo = PEAU_PHOTOS[featured.value] ?? null
         return (
           <TouchableOpacity
-            style={[styles.featuredCard, { backgroundColor: colors.border }]}
+            style={[
+              styles.featuredCard,
+              { backgroundColor: colors.border },
+              selected === featured.value && { borderWidth: 2, borderColor: colors.primary },
+            ]}
             onPress={() => onSelect(featured.value as any)}
             activeOpacity={0.85}
             accessibilityRole="button"
