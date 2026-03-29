@@ -4,7 +4,7 @@ import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 import type { BodyZone, Problem } from '@/types'
 
-interface Props { zone: BodyZone; onSelect: (problem: Problem) => void }
+interface Props { zone: BodyZone; onSelect: (problem: Problem) => void; selected?: Problem | null }
 
 const ICON_MAP: Record<Problem, keyof typeof Ionicons.glyphMap> = {
   secheresse:        'water-outline',
@@ -79,7 +79,7 @@ const OPTIONS: Record<BodyZone, { value: Problem; label: string }[]> = {
   ],
 }
 
-export function StepProbleme({ zone, onSelect }: Props) {
+export function StepProbleme({ zone, onSelect, selected }: Props) {
   const colors = useColors()
   const opts = OPTIONS[zone]
   const regular = opts.filter(o => o.value !== 'aucun')
@@ -96,7 +96,11 @@ export function StepProbleme({ zone, onSelect }: Props) {
         {regular.map(opt => (
           <TouchableOpacity
             key={opt.value}
-            style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.text }]}
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, shadowColor: colors.text },
+              selected === opt.value && { borderColor: colors.primary, borderWidth: 2 },
+            ]}
             onPress={() => onSelect(opt.value)}
             activeOpacity={0.75}
             accessibilityRole="button"
@@ -118,7 +122,10 @@ export function StepProbleme({ zone, onSelect }: Props) {
 
       {aucun && (
         <TouchableOpacity
-          style={[styles.cardAucun, { borderColor: colors.border }]}
+          style={[
+            styles.cardAucun,
+            { borderColor: selected === aucun.value ? colors.primary : colors.border },
+          ]}
           onPress={() => onSelect(aucun.value)}
           activeOpacity={0.75}
           accessibilityRole="button"
