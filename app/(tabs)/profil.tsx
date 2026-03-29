@@ -546,8 +546,8 @@ const styles = StyleSheet.create({
   popover: {
     position: 'absolute',
     top: 40,
+    left: 8,
     right: 8,
-    width: 160,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     shadowColor: '#000',
