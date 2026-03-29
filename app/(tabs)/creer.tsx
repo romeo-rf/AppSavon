@@ -41,7 +41,6 @@ const STEP_INDEX: Record<WizardStep, number> = {
 }
 const TOTAL_STEPS = 7
 
-
 export default function CreerScreen() {
   const colors = useColors()
   const router = useRouter()
@@ -56,7 +55,8 @@ export default function CreerScreen() {
   const [allIngredients, setAllIngredients] = useState<Ingredient[]>([])
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [pendingValue, setPendingValue] = useState<any>(null)
+  const [pendingValue, setPendingValue] = useState<SoapFormat | BodyZone | SkinType | SkinTypeCheveux | Problem | Texture | Mousse | SoapShape | null>(null)
+  const confirmingRef = useRef(false)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -68,6 +68,7 @@ export default function CreerScreen() {
   }, [])
 
   const goTo = (next: WizardStep) => {
+    confirmingRef.current = false
     setPendingValue(null)
     Animated.sequence([
       Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
@@ -85,7 +86,8 @@ export default function CreerScreen() {
   const handleForme = (shape: SoapShape) => setPendingValue(shape)
 
   const handleConfirm = () => {
-    if (pendingValue === null) return
+    if (pendingValue === null || confirmingRef.current) return
+    confirmingRef.current = true
     switch (step) {
       case 'format': {
         const f = pendingValue as SoapFormat
@@ -103,22 +105,22 @@ export default function CreerScreen() {
         break
       }
       case 'peau': {
-        if (recette) setRecette({ ...recette, skin_type: pendingValue })
+        if (recette) setRecette({ ...recette, skin_type: pendingValue as SkinType | SkinTypeCheveux })
         goTo('probleme')
         break
       }
       case 'probleme': {
-        if (recette) setRecette({ ...recette, target_problem: pendingValue })
+        if (recette) setRecette({ ...recette, target_problem: pendingValue as Problem })
         goTo('texture')
         break
       }
       case 'texture': {
-        setTexture(pendingValue)
+        setTexture(pendingValue as Texture)
         goTo('mousse')
         break
       }
       case 'mousse': {
-        setMousse(pendingValue)
+        setMousse(pendingValue as Mousse)
         if (format === 'liquide') {
           generateAndPour()
           goTo('flacon')
@@ -135,6 +137,7 @@ export default function CreerScreen() {
         break
       }
     }
+    confirmingRef.current = false
   }
 
   const generateAndPour = (shape?: SoapShape) => {
@@ -200,6 +203,7 @@ export default function CreerScreen() {
     setFormat(null)
     setZone(null)
     setSoapName('Mon savon')
+    setPendingValue(null)
     setStep('format')
   }
 
@@ -210,6 +214,7 @@ export default function CreerScreen() {
       setFormat(null)
       setZone(null)
       setSoapName('Mon savon')
+      setPendingValue(null)
       setStep('format')
       router.replace('/(tabs)/index')
     }
@@ -262,13 +267,13 @@ export default function CreerScreen() {
 
       {/* Step content */}
       <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
-        {step === 'format' && <StepFormat onSelect={handleFormat} selected={pendingValue} />}
-        {step === 'zone' && <StepZone onSelect={handleZone} selected={pendingValue} />}
-        {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} selected={pendingValue} />}
-        {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} selected={pendingValue} />}
-        {step === 'texture' && <StepTexture onSelect={handleTexture} selected={pendingValue} />}
-        {step === 'mousse' && <StepMousse onSelect={handleMousse} selected={pendingValue} />}
-        {step === 'forme' && <StepForme onSelect={handleForme} selected={pendingValue} />}
+        {step === 'format' && <StepFormat onSelect={handleFormat} selected={(pendingValue as SoapFormat) ?? undefined} />}
+        {step === 'zone' && <StepZone onSelect={handleZone} selected={(pendingValue as BodyZone) ?? undefined} />}
+        {step === 'peau' && zone && <StepPeau zone={zone} onSelect={handlePeau} selected={(pendingValue as SkinType | SkinTypeCheveux) ?? undefined} />}
+        {step === 'probleme' && zone && <StepProbleme zone={zone} onSelect={handleProbleme} selected={(pendingValue as Problem) ?? undefined} />}
+        {step === 'texture' && <StepTexture onSelect={handleTexture} selected={(pendingValue as Texture) ?? undefined} />}
+        {step === 'mousse' && <StepMousse onSelect={handleMousse} selected={(pendingValue as Mousse) ?? undefined} />}
+        {step === 'forme' && <StepForme onSelect={handleForme} selected={(pendingValue as SoapShape) ?? undefined} />}
 
         {step === 'flacon' && recette && (
           <ScrollView
