@@ -3,7 +3,7 @@ import { useColors } from '@/constants/colors'
 import { Typography, Fonts } from '@/constants/typography'
 import type { SoapShape } from '@/types'
 
-interface Props { onSelect: (shape: SoapShape) => void }
+interface Props { onSelect: (shape: SoapShape) => void; selected?: SoapShape | null }
 
 const OPTIONS: { value: SoapShape; label: string; emoji: string; desc: string }[] = [
   { value: 'rectangle', label: 'Rectangle arrondi', emoji: '▬', desc: 'Classique et facile à tenir' },
@@ -12,7 +12,7 @@ const OPTIONS: { value: SoapShape; label: string; emoji: string; desc: string }[
   { value: 'coeur', label: 'Cœur', emoji: '❤️', desc: 'Idéal pour offrir' },
 ]
 
-export function StepForme({ onSelect }: Props) {
+export function StepForme({ onSelect, selected }: Props) {
   const colors = useColors()
   return (
     <View style={styles.container}>
@@ -25,9 +25,10 @@ export function StepForme({ onSelect }: Props) {
               styles.card,
               {
                 backgroundColor: colors.surface,
-                borderColor: colors.border,
+                borderColor: selected === opt.value ? colors.primary : colors.border,
                 shadowColor: colors.text,
               },
+              selected === opt.value && { borderWidth: 2 },
             ]}
             onPress={() => onSelect(opt.value)}
             accessibilityRole="button"
