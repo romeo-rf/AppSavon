@@ -166,7 +166,7 @@ export default function ProfilScreen() {
         }}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel={`Voir ${item.name}`}
+        accessibilityLabel={openCardId === item.id ? `Fermer le menu de ${item.name}` : `Voir ${item.name}`}
       >
         {/* Image avec clipping indépendant du popover */}
         {item.image_url ? (
