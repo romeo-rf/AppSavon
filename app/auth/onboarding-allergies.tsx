@@ -87,7 +87,11 @@ export default function OnboardingAllergiesScreen() {
         return
       }
 
-      await fetchProfile(session.user.id)
+      try {
+        await fetchProfile(session.user.id)
+      } catch {
+        // profile refresh failed — save succeeded, navigate anyway
+      }
     } finally {
       setLoading(false)
     }
