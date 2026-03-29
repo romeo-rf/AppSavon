@@ -195,6 +195,72 @@ export default function ProfilScreen() {
           </Text>
         </View>
 
+        {/* Bouton "..." */}
+        <TouchableOpacity
+          style={styles.menuBtn}
+          onPress={() => setOpenCardId(openCardId === item.id ? null : item.id)}
+          hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Options du savon"
+        >
+          <Ionicons name="ellipsis-horizontal" size={16} color={colors.text} />
+        </TouchableOpacity>
+
+        {/* Popover inline */}
+        {openCardId === item.id && (
+          <View style={[styles.popover, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <TouchableOpacity
+              style={styles.popoverItem}
+              onPress={() => {
+                setOpenCardId(null)
+                router.push(`/savon/${item.id}`)
+              }}
+            >
+              <Ionicons name="create-outline" size={15} color={colors.text} />
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>Modifier</Text>
+            </TouchableOpacity>
+
+            <View style={[styles.popoverSep, { backgroundColor: colors.border }]} />
+
+            <TouchableOpacity
+              style={styles.popoverItem}
+              onPress={() => {
+                setOpenCardId(null)
+                handleTogglePublic(item)
+              }}
+            >
+              <Ionicons
+                name={item.is_public ? 'eye-off-outline' : 'eye-outline'}
+                size={15}
+                color={colors.text}
+              />
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>
+                {item.is_public ? 'Priver' : 'Rendre public'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={[styles.popoverSep, { backgroundColor: colors.border }]} />
+
+            <TouchableOpacity
+              style={styles.popoverItem}
+              onPress={() => {
+                setOpenCardId(null)
+                Alert.alert(
+                  'Supprimer ce savon ?',
+                  'Cette action est irréversible.',
+                  [
+                    { text: 'Annuler', style: 'cancel' },
+                    { text: 'Supprimer', style: 'destructive', onPress: () => handleDelete(item.id) },
+                  ]
+                )
+              }}
+            >
+              <Ionicons name="trash-outline" size={15} color={colors.danger} />
+              <Text style={[styles.popoverLabel, { color: colors.danger }]}>Supprimer</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Bottom overlay */}
         <View style={styles.gridOverlay}>
           <View style={styles.gridOverlayInner}>
@@ -454,7 +520,7 @@ const styles = StyleSheet.create({
   gridBadge: {
     position: 'absolute',
     top: 8,
-    right: 8,
+    left: 8,
     borderRadius: 9999,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -464,6 +530,46 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodyBold,
     fontSize: 10,
     letterSpacing: -0.5,
+  },
+  menuBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  popover: {
+    position: 'absolute',
+    top: 40,
+    right: 8,
+    width: 160,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+    zIndex: 99,
+  },
+  popoverItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  popoverLabel: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 13,
+  },
+  popoverSep: {
+    height: StyleSheet.hairlineWidth,
   },
   gridOverlay: {
     position: 'absolute',
