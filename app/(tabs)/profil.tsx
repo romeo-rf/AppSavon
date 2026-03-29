@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import {
   View,
   Text,
+  Alert,
   FlatList,
   TouchableOpacity,
   StyleSheet,
@@ -9,8 +10,11 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { useRouter, useFocusEffect } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/constants/colors'
+import { optimizeImageUrl } from '@/lib/image'
 import { Fonts } from '@/constants/typography'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -34,11 +38,13 @@ function getInitials(username: string): string {
 
 export default function ProfilScreen() {
   const colors = useColors()
+  const insets = useSafeAreaInsets()
   const { session, profile } = useAuthStore()
   const [tab, setTab] = useState<SoapTab>('mesSavons')
   const [soaps, setSoaps] = useState<Soap[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(false)
+  const [openCardId, setOpenCardId] = useState<string | null>(null)
   const router = useRouter()
   const { width } = useWindowDimensions()
 
@@ -97,12 +103,21 @@ export default function ProfilScreen() {
     return (
       <View style={[styles.noAuthRoot, { backgroundColor: colors.background }]}>
         {/* Top header */}
-        <View style={[styles.appHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-          <View style={styles.appHeaderLeft}>
-            <Ionicons name="leaf-outline" size={20} color={colors.primary} />
-            <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
+        <View style={{ backgroundColor: colors.background }}>
+          <View style={{ height: insets.top }} />
+          <View style={[styles.appHeader, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+            <View style={styles.appHeaderLeft}>
+              <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+              <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push('/parametres' as any)}
+              accessibilityRole="button"
+              accessibilityLabel="Paramètres"
+            >
+              <Ionicons name="settings-outline" size={20} color={colors.text} />
+            </TouchableOpacity>
           </View>
-          <Ionicons name="settings-outline" size={20} color={colors.text} />
         </View>
 
         <View style={styles.noAuth}>
@@ -147,6 +162,18 @@ export default function ProfilScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Voir ${item.name}`}
       >
+        {/* Photo */}
+        {item.image_url ? (
+          <Image
+            source={optimizeImageUrl(item.image_url, 400)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={150}
+            recyclingKey={item.id}
+          />
+        ) : null}
+
         {/* Public/Privé badge */}
         <View
           style={[
@@ -204,18 +231,21 @@ export default function ProfilScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* ── App header ── */}
-      <View style={[styles.appHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={styles.appHeaderLeft}>
-          <Ionicons name="leaf-outline" size={20} color={colors.primary} />
-          <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
+      <View style={{ backgroundColor: colors.background }}>
+        <View style={{ height: insets.top }} />
+        <View style={[styles.appHeader, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+          <View style={styles.appHeaderLeft}>
+            <Ionicons name="leaf-outline" size={20} color={colors.primary} />
+            <Text style={[styles.appHeaderTitle, { color: colors.primary }]}>Mon Beau Savon</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.push('/parametres' as any)}
+            accessibilityRole="button"
+            accessibilityLabel="Paramètres"
+          >
+            <Ionicons name="settings-outline" size={20} color={colors.text} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          onPress={() => router.push('/parametres' as any)}
-          accessibilityRole="button"
-          accessibilityLabel="Paramètres"
-        >
-          <Ionicons name="settings-outline" size={20} color={colors.text} />
-        </TouchableOpacity>
       </View>
 
       <FlatList
