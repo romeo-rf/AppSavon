@@ -162,9 +162,9 @@ export default function ProfilScreen() {
         accessibilityRole="button"
         accessibilityLabel={`Voir ${item.name}`}
       >
-        {/* Image avec clipping indépendant */}
-        <View style={styles.imageClip}>
-          {item.image_url ? (
+        {/* Image avec clipping indépendant du popover */}
+        {item.image_url ? (
+          <View style={styles.imageClip}>
             <Image
               source={optimizeImageUrl(item.image_url, 400)}
               style={StyleSheet.absoluteFill}
@@ -173,8 +173,8 @@ export default function ProfilScreen() {
               transition={150}
               recyclingKey={item.id}
             />
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         {/* Public/Privé badge */}
         <View
