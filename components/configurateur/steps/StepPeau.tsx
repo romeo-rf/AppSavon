@@ -95,7 +95,6 @@ export function StepPeau({ zone, onSelect, selected }: Props) {
               style={[
                 styles.card,
                 { backgroundColor: colors.border },
-                selected === opt.value && { borderWidth: 2, borderColor: colors.primary },
               ]}
               onPress={() => onSelect(opt.value as any)}
               activeOpacity={0.85}
@@ -111,6 +110,15 @@ export function StepPeau({ zone, onSelect, selected }: Props) {
                 <Ionicons name={opt.icon as any} size={18} color={colors.primary} />
               </View>
               <Text style={[styles.cardLabel, { color: colors.text }]}>{opt.label}</Text>
+              {selected === opt.value && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    { borderWidth: 2, borderColor: colors.primary, borderRadius: 16 },
+                  ]}
+                />
+              )}
             </TouchableOpacity>
           )
         })}
@@ -124,7 +132,6 @@ export function StepPeau({ zone, onSelect, selected }: Props) {
             style={[
               styles.featuredCard,
               { backgroundColor: colors.border },
-              selected === featured.value && { borderWidth: 2, borderColor: colors.primary },
             ]}
             onPress={() => onSelect(featured.value as any)}
             activeOpacity={0.85}
@@ -149,6 +156,15 @@ export function StepPeau({ zone, onSelect, selected }: Props) {
             <View style={styles.featuredCheck}>
               <Ionicons name="radio-button-on" size={22} color={colors.primary} />
             </View>
+            {selected === featured.value && (
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFillObject,
+                  { borderWidth: 2, borderColor: colors.primary, borderRadius: 16 },
+                ]}
+              />
+            )}
           </TouchableOpacity>
         )
       })()}
