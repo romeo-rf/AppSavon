@@ -10,6 +10,7 @@ interface Props { onSelect: (shape: SoapShape) => void; selected?: SoapShape | n
 const { width } = Dimensions.get('window')
 const CARD_SIZE = (width - 24 * 2 - 20) / 2
 
+// bouteille_pompe excluded — liquid format bypasses this step entirely (goes straight to 'flacon')
 const OPTIONS: { value: SoapShape; label: string }[] = [
   { value: 'rectangle', label: 'Rectangle arrondi' },
   { value: 'ovale',     label: 'Ovale' },
@@ -55,7 +56,7 @@ export function StepForme({ onSelect, selected }: Props) {
               {/* Checkmark */}
               {isSelected && (
                 <View style={[styles.checkmark, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="checkmark-circle" size={25} color="#fff" />
+                  <Ionicons name="checkmark-circle" size={25} color={colors.buttonPrimaryText} />
                 </View>
               )}
             </TouchableOpacity>
