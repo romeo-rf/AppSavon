@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Image, Dimensions,
+  ActivityIndicator, Dimensions,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useCartStore } from '@/store/useCartStore'
 import { useColors } from '@/constants/colors'
 import { Fonts, Typography } from '@/constants/typography'
 import { detecterAllergenes } from '@/lib/allergenes'
 import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
-import { useRecetteStore } from '@/store/useRecetteStore'
+import { optimizeImageUrl } from '@/lib/image'
 import type { Soap, RecetteIngredient } from '@/types'
 
 const SCREEN_WIDTH = Dimensions.get('window').width
@@ -60,6 +63,7 @@ export default function SavonDetailScreen() {
   const [toastVisible, setToastVisible] = useState(false)
 
   const colors = useColors()
+  const insets = useSafeAreaInsets()
 
   const showToast = (message: string) => {
     setToastMessage(message)
@@ -67,7 +71,7 @@ export default function SavonDetailScreen() {
     setTimeout(() => setToastVisible(true), 50)
   }
   const { session, profile } = useAuthStore()
-  const { setRecette } = useRecetteStore()
+  const { items: cartItems, addItem } = useCartStore()
   const router = useRouter()
 
   useEffect(() => {
@@ -104,19 +108,6 @@ export default function SavonDetailScreen() {
 
   const handleCommander = () => {
     if (!soap) return
-    setRecette({
-      ingredients: soap.ingredients,
-      format: soap.format,
-      body_zone: soap.body_zone,
-      skin_type: 'normale',
-      target_problem: soap.target_problem,
-      scent_profile: soap.scent_profile,
-      color: soap.color,
-      shape: soap.shape,
-      mode: soap.mode,
-      texture: soap.texture ?? 'lisse',
-      mousse: soap.mousse ?? 'moussant',
-    })
     router.push('/(tabs)/creer')
   }
 
@@ -171,15 +162,17 @@ export default function SavonDetailScreen() {
           <View style={[styles.heroBackground, { backgroundColor: soap.color ?? '#e7e2da' }]}>
             {soap.image_url ? (
               <Image
-                source={{ uri: soap.image_url }}
+                source={optimizeImageUrl(soap.image_url, 800)}
                 style={styles.heroImage}
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={200}
               />
             ) : null}
           </View>
 
           {/* Top nav buttons */}
-          <View style={styles.navRow} pointerEvents="box-none">
+          <View style={[styles.navRow, { top: insets.top + 16 }]} pointerEvents="box-none">
             <TouchableOpacity
               style={styles.navBtn}
               onPress={() => router.back()}
