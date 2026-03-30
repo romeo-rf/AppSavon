@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
+import { useRecetteStore } from '@/store/useRecetteStore'
 import { useColors } from '@/constants/colors'
 import { Fonts, Typography } from '@/constants/typography'
 import { detecterAllergenes } from '@/lib/allergenes'
@@ -73,6 +74,7 @@ export default function SavonDetailScreen() {
   }
   const { session, profile } = useAuthStore()
   const { items: cartItems, addItem } = useCartStore()
+  const { setRecette } = useRecetteStore()
   const router = useRouter()
 
   const isAlreadyInCart = soap ? cartItems.some(item => item.soap_id === soap.id) : false
@@ -90,23 +92,25 @@ export default function SavonDetailScreen() {
   const handleFork = async () => {
     if (!session) { router.push('/auth/login'); return }
     if (!soap) return
-    const { data } = await supabase.from('soaps').insert({
-      user_id: session.user.id,
-      name: `Copie de ${soap.name}`,
-      mode: soap.mode,
+
+    await supabase.from('soaps').update({ fork_count: soap.fork_count + 1 }).eq('id', soap.id)
+
+    setRecette({
+      ingredients: soap.ingredients,
       format: soap.format,
       body_zone: soap.body_zone,
-      ingredients: soap.ingredients,
-      color: soap.color,
+      skin_type: 'normale',
+      target_problem: soap.target_problem || 'aucun',
+      scent_profile: soap.scent_profile || 'neutre',
+      color: soap.color || '#F5F0E8',
       shape: soap.shape,
-      scent_profile: soap.scent_profile,
-      target_problem: soap.target_problem,
-      forked_from: soap.id,
-      is_public: false,
-    }).select().single()
-    await supabase.from('soaps').update({ fork_count: soap.fork_count + 1 }).eq('id', soap.id)
-    showToast('Recette copiée dans vos brouillons')
-    if (data) router.push(`/savon/${data.id}`)
+      mode: soap.mode,
+      texture: soap.texture || 'lisse',
+      mousse: soap.mousse || 'moussant',
+    })
+
+    showToast('Recette chargée dans l\'Atelier')
+    router.push({ pathname: '/(tabs)/creer', params: { step: 'flacon', copyName: `Copie de ${soap.name}` } })
   }
 
   const handleCommander = async () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator, Alert } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 import { supabase } from '@/lib/supabase'
@@ -60,6 +60,24 @@ export default function CreerScreen() {
   const confirmingRef = useRef(false)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  
+  const params = useLocalSearchParams()
+
+  useEffect(() => {
+    if (params.step && ['format', 'zone', 'peau', 'probleme', 'texture', 'mousse', 'forme', 'flacon'].includes(params.step as string)) {
+      setStep(params.step as WizardStep)
+    }
+    if (params.copyName) {
+      setSoapName(params.copyName as string)
+    }
+  }, [params.step, params.copyName])
+
+  useEffect(() => {
+    if (recette) {
+      if (!format) setFormat(recette.format)
+      if (!zone) setZone(recette.body_zone)
+    }
+  }, [recette, format, zone])
 
   useEffect(() => {
     supabase.from('ingredients').select('*').then(({ data }) => {
@@ -219,7 +237,11 @@ export default function CreerScreen() {
       setSoapName('Mon savon')
       setPendingValue(null)
       setStep('format')
-      router.replace('/(tabs)/index')
+      if (router.canGoBack()) {
+        router.back()
+      } else {
+        router.replace('/(tabs)/index')
+      }
     }
 
     if (step === 'format') {
@@ -261,7 +283,7 @@ export default function CreerScreen() {
       )}
 
       {/* Progress bar — hidden on flacon (final step) */}
-      {step !== 'format' && step !== 'flacon' && (
+      {step !== 'flacon' && (
         <WizardProgress
           step={STEP_INDEX[step]}
           totalSteps={TOTAL_STEPS}
