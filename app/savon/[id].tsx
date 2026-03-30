@@ -75,6 +75,8 @@ export default function SavonDetailScreen() {
   const { items: cartItems, addItem } = useCartStore()
   const router = useRouter()
 
+  const isAlreadyInCart = soap ? cartItems.some(item => item.soap_id === soap.id) : false
+
   useEffect(() => {
     if (!id) return
     supabase
@@ -111,9 +113,8 @@ export default function SavonDetailScreen() {
     if (!soap) return
     if (!session) { router.push('/auth/login'); return }
 
-    const alreadyInCart = cartItems.some(item => item.soap_id === soap.id)
-    if (alreadyInCart) {
-      showToast('Déjà dans votre panier')
+    if (isAlreadyInCart) {
+      router.push('/(tabs)/commander')
       return
     }
 
@@ -326,7 +327,7 @@ export default function SavonDetailScreen() {
           onPress={handleCommander}
           disabled={adding}
           accessibilityRole="button"
-          accessibilityLabel="Commander ce savon"
+          accessibilityLabel={isAlreadyInCart ? "Commander" : "Ajouter au panier"}
           activeOpacity={adding ? 1 : 0.85}
         >
           {adding ? (
@@ -335,7 +336,7 @@ export default function SavonDetailScreen() {
             <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
           )}
           <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>
-            {adding ? 'Ajout...' : 'Commander'}
+            {adding ? 'Ajout...' : isAlreadyInCart ? 'Commander' : 'Ajouter au panier'}
           </Text>
         </TouchableOpacity>
       </View>
