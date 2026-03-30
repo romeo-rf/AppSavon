@@ -1,4 +1,4 @@
-import type { Recette } from '@/types'
+import type { Recette, ScentProfile } from '@/types'
 
 /**
  * Transforms a Supabase Storage URL to use the image rendering endpoint,
@@ -26,7 +26,7 @@ function hashCode(s: string): number {
   return Math.abs(h)
 }
 
-const SCENT_EN: Record<string, string> = {
+const SCENT_EN: Record<ScentProfile, string> = {
   floral: 'floral',
   frais: 'fresh',
   boise: 'woody',
