@@ -61,6 +61,7 @@ export default function SavonDetailScreen() {
   const [loading, setLoading] = useState(true)
   const [toastMessage, setToastMessage] = useState('')
   const [toastVisible, setToastVisible] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const colors = useColors()
   const insets = useSafeAreaInsets()
@@ -106,9 +107,20 @@ export default function SavonDetailScreen() {
     if (data) router.push(`/savon/${data.id}`)
   }
 
-  const handleCommander = () => {
+  const handleCommander = async () => {
     if (!soap) return
-    router.push('/(tabs)/creer')
+    if (!session) { router.push('/auth/login'); return }
+
+    const alreadyInCart = cartItems.some(item => item.soap_id === soap.id)
+    if (alreadyInCart) {
+      showToast('Déjà dans votre panier')
+      return
+    }
+
+    setAdding(true)
+    await addItem(session.user.id, soap)
+    setAdding(false)
+    showToast('Ajouté au panier ✓')
   }
 
   if (loading) {
@@ -310,14 +322,21 @@ export default function SavonDetailScreen() {
       {/* ─── Bottom sticky bar ─── */}
       <View style={[styles.stickyBar, { backgroundColor: colors.surface }]}>
         <TouchableOpacity
-          style={[styles.commanderBtn, { backgroundColor: colors.primary }]}
+          style={[styles.commanderBtn, { backgroundColor: adding ? colors.overlay : colors.primary }]}
           onPress={handleCommander}
+          disabled={adding}
           accessibilityRole="button"
           accessibilityLabel="Commander ce savon"
-          activeOpacity={0.85}
+          activeOpacity={adding ? 1 : 0.85}
         >
-          <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
-          <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>Commander</Text>
+          {adding ? (
+            <ActivityIndicator size="small" color={colors.buttonPrimaryText} />
+          ) : (
+            <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
+          )}
+          <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>
+            {adding ? 'Ajout...' : 'Commander'}
+          </Text>
         </TouchableOpacity>
       </View>
 
