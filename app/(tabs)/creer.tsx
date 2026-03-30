@@ -5,6 +5,7 @@ import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 import { supabase } from '@/lib/supabase'
 import { generateRecette } from '@/lib/scoring'
+import { buildSoapImageUrl } from '@/lib/image'
 import { useRecetteStore } from '@/store/useRecetteStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
@@ -68,7 +69,7 @@ export default function CreerScreen() {
   }, [])
 
   const goTo = (next: WizardStep) => {
-    confirmingRef.current = false
+    confirmingRef.current = false // release double-tap guard
     setPendingValue(null)
     Animated.sequence([
       Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
@@ -137,7 +138,6 @@ export default function CreerScreen() {
         break
       }
     }
-    confirmingRef.current = false
   }
 
   const generateAndPour = (shape?: SoapShape) => {
@@ -170,6 +170,7 @@ export default function CreerScreen() {
     if (!recette || recette.ingredients.length === 0) return
     if (!session) { router.push('/auth/login'); return }
     setSaving(true)
+    const imageUrl = buildSoapImageUrl(recette, soapName || 'Mon savon')
     const { data, error } = await supabase.from('soaps').insert({
       user_id: session.user.id,
       name: soapName || 'Mon savon',
@@ -184,6 +185,7 @@ export default function CreerScreen() {
       texture: recette.texture,
       mousse: recette.mousse,
       is_public: false,
+      image_url: imageUrl,
     }).select('*').single()
     setSaving(false)
     if (error || !data) return
@@ -194,7 +196,8 @@ export default function CreerScreen() {
 
   const handlePartager = async () => {
     if (!recette || recette.ingredients.length === 0) return
-    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName || 'Mon savon' } })
+    const imageUrl = buildSoapImageUrl(recette, soapName || 'Mon savon')
+    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName || 'Mon savon', imageUrl } })
   }
 
   const handleRecommencer = () => {
