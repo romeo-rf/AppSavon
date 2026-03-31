@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator, Alert } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, ActivityIndicator, Alert, Modal, TextInput } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
+import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '@/lib/supabase'
 import { generateRecette } from '@/lib/scoring'
 import { buildSoapImageUrl } from '@/lib/image'
@@ -57,6 +58,8 @@ export default function CreerScreen() {
   const [bottomSheetVisible, setBottomSheetVisible] = useState(false)
   const [saving, setSaving] = useState(false)
   const [pendingValue, setPendingValue] = useState<SoapFormat | BodyZone | SkinType | SkinTypeCheveux | Problem | Texture | Mousse | SoapShape | null>(null)
+  const [partageModalVisible, setPartageModalVisible] = useState(false)
+  const [comment, setComment] = useState('')
   const confirmingRef = useRef(false)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const timerIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -212,10 +215,40 @@ export default function CreerScreen() {
     router.push('/(tabs)/commander')
   }
 
-  const handlePartager = async () => {
+  const handlePartager = () => {
     if (!recette || recette.ingredients.length === 0) return
-    const imageUrl = buildSoapImageUrl(recette, soapName || 'Mon savon')
-    router.push({ pathname: '/publication', params: { recette: JSON.stringify(recette), soapName: soapName || 'Mon savon', imageUrl } })
+    if (!session) { router.push('/auth/login'); return }
+    setPartageModalVisible(true)
+  }
+
+  const handlePublish = async () => {
+    if (!recette || !session || !soapName.trim()) return
+    setSaving(true)
+    const imageUrl = buildSoapImageUrl(recette, soapName.trim())
+    const { error } = await supabase.from('soaps').insert({
+      user_id: session.user.id,
+      name: soapName.trim(),
+      mode: recette.mode,
+      format: recette.format,
+      body_zone: recette.body_zone,
+      ingredients: recette.ingredients,
+      color: recette.color,
+      shape: recette.shape,
+      scent_profile: recette.scent_profile,
+      target_problem: recette.target_problem,
+      texture: recette.texture,
+      mousse: recette.mousse,
+      is_public: true,
+      description: comment.trim() || null,
+      image_url: imageUrl,
+    })
+    setSaving(false)
+    if (!error) {
+      setPartageModalVisible(false)
+      setComment('')
+      reset()
+      router.replace('/')
+    }
   }
 
   const handleRecommencer = () => {
@@ -240,7 +273,7 @@ export default function CreerScreen() {
       if (router.canGoBack()) {
         router.back()
       } else {
-        router.replace('/(tabs)/index')
+        router.replace('/')
       }
     }
 
@@ -301,10 +334,7 @@ export default function CreerScreen() {
         {step === 'forme' && <StepForme onSelect={handleForme} selected={(pendingValue as SoapShape) ?? undefined} />}
 
         {step === 'flacon' && recette && (
-          <ScrollView
-            contentContainerStyle={styles.flaconContent}
-            showsVerticalScrollIndicator={false}
-          >
+          <View style={styles.flaconNonScrollable}>
             <Flacon
               recette={recette}
               soapName={soapName}
@@ -313,11 +343,16 @@ export default function CreerScreen() {
               allIngredients={allIngredients}
             />
 
-            {/* Chips résumé format / texture / mousse */}
+            {/* Chips résumé format / zone / texture / mousse */}
             <View style={styles.chipsRow}>
               <View style={[styles.chip, { backgroundColor: colors.primary + '20' }]}>
                 <Text style={[styles.chipText, { color: colors.primary }]}>
-                  {recette.format === 'liquide' ? '🧴 Liquide' : '🧼 Solide'}
+                  {recette.body_zone}
+                </Text>
+              </View>
+              <View style={[styles.chip, { backgroundColor: colors.primary + '20' }]}>
+                <Text style={[styles.chipText, { color: colors.primary }]}>
+                  {recette.format}
                 </Text>
               </View>
               {recette.texture ? (
@@ -332,7 +367,7 @@ export default function CreerScreen() {
               ) : null}
             </View>
 
-            {/* Composition */}
+            {/* Composition (Commentée pour que tout tienne sur une seule page non scrollable)
             {recette.ingredients.length > 0 && (
               <View style={[styles.compositionCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Text style={[styles.compositionTitle, { color: colors.text }]}>Composition</Text>
@@ -360,39 +395,41 @@ export default function CreerScreen() {
                 </TouchableOpacity>
               </View>
             )}
+            */}
 
-            {/* Partager action (secondary) */}
-            <View style={styles.secondaryActionRow}>
-              <TouchableOpacity
-                style={[styles.secondaryBtn, {
-                  borderColor: recette.ingredients.length === 0 ? colors.border : colors.primary,
-                }]}
-                onPress={handlePartager}
-                disabled={recette.ingredients.length === 0}
-                accessibilityRole="button"
-                accessibilityLabel="Partager ce savon"
-              >
-                <Text style={[styles.secondaryBtnText, {
-                  color: recette.ingredients.length === 0 ? colors.border : colors.primary,
-                }]}>Partager</Text>
-              </TouchableOpacity>
-            </View>
 
-            {/* Bottom spacer so content clears the sticky button */}
-            <View style={styles.stickySpacerBottom} />
-          </ScrollView>
+          </View>
         )}
       </Animated.View>
 
       {/* Sticky CTA button — shown on flacon step */}
       {showStickyButton && (
-        <View style={[styles.stickyButtonContainer, { backgroundColor: colors.background }]}>
-          <PrimaryButton
-            label="Commander"
-            onPress={handleCommander}
-            disabled={saving || !recette || recette.ingredients.length === 0}
-            loading={saving}
-          />
+        <View style={[styles.stickyButtonContainer, { backgroundColor: colors.background, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <TouchableOpacity
+            style={[styles.iconActionBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '10' }]}
+            onPress={() => setBottomSheetVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Ajouter un ingrédient"
+          >
+            <Ionicons name="add" size={26} color={colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.iconActionBtn, { borderColor: recette?.ingredients?.length ? colors.textSecondary : colors.border }]}
+            onPress={handlePartager}
+            disabled={!recette || recette.ingredients.length === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Partager ce savon"
+          >
+            <Ionicons name="share-outline" size={24} color={recette?.ingredients?.length ? colors.textSecondary : colors.border} />
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label="Commander"
+              onPress={handleCommander}
+              disabled={saving || !recette || recette.ingredients.length === 0}
+              loading={saving}
+            />
+          </View>
         </View>
       )}
 
@@ -413,6 +450,40 @@ export default function CreerScreen() {
           onClose={() => setBottomSheetVisible(false)}
         />
       )}
+
+      {/* Modal Partager */}
+      <Modal visible={partageModalVisible} transparent animationType="slide" onRequestClose={() => setPartageModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity style={styles.modalBackdrop} onPress={() => setPartageModalVisible(false)} />
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Publier mon savon</Text>
+              <TouchableOpacity onPress={() => setPartageModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            
+            <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>Ajouter un commentaire (optionnel)</Text>
+            <TextInput
+              style={[styles.modalInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.background }]}
+              placeholder="Décris ton expérience de création..."
+              placeholderTextColor={colors.textTertiary}
+              value={comment}
+              onChangeText={setComment}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+            />
+
+            <PrimaryButton
+              label="Publier sur le feed"
+              onPress={handlePublish}
+              disabled={saving}
+              loading={saving}
+            />
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
@@ -420,7 +491,7 @@ export default function CreerScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   stepContainer: { flex: 1 },
-  flaconContent: { paddingBottom: 16 },
+  flaconNonScrollable: { flex: 1, paddingBottom: 100, justifyContent: 'space-between' },
 
   // Chips résumé
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, marginBottom: 16 },
@@ -456,6 +527,15 @@ const styles = StyleSheet.create({
   secondaryBtn: { borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 2 },
   secondaryBtnText: { fontWeight: 'bold', fontSize: 16 },
 
+  iconActionBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   // Spacer so content clears the sticky button
   stickySpacerBottom: { height: 120 },
 
@@ -465,8 +545,17 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
     paddingBottom: 32,
     paddingTop: 16,
   },
+
+  // Modal Partager
+  modalOverlay: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)' },
+  modalContent: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
+  modalTitle: { fontSize: 20, fontFamily: Fonts.bodySemiBold },
+  modalLabel: { fontSize: 14, marginBottom: 8, fontFamily: Fonts.bodyMedium },
+  modalInput: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 15, marginBottom: 24, minHeight: 100 },
 })

@@ -63,6 +63,8 @@ export default function SavonDetailScreen() {
   const [toastMessage, setToastMessage] = useState('')
   const [toastVisible, setToastVisible] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [isFavorited, setIsFavorited] = useState(false)
+  const [favLoading, setFavLoading] = useState(false)
 
   const colors = useColors()
   const insets = useSafeAreaInsets()
@@ -89,12 +91,54 @@ export default function SavonDetailScreen() {
       .then(({ data }) => { setSoap(data as Soap); setLoading(false) })
   }, [id])
 
-  const handleFork = async () => {
+  // Check if already favorited
+  useEffect(() => {
+    if (!session || !id) return
+    supabase
+      .from('soaps')
+      .select('id')
+      .eq('user_id', session.user.id)
+      .eq('forked_from', id)
+      .maybeSingle()
+      .then(({ data }) => setIsFavorited(!!data))
+  }, [session, id])
+
+  const handleToggleFavorite = async () => {
+    if (!session) { router.push('/auth/login'); return }
+    if (!soap || favLoading) return
+    setFavLoading(true)
+    if (isFavorited) {
+      await supabase.from('soaps').delete().eq('user_id', session.user.id).eq('forked_from', soap.id)
+      await supabase.from('soaps').update({ fork_count: Math.max(0, soap.fork_count - 1) }).eq('id', soap.id)
+      setIsFavorited(false)
+      showToast('Retiré des inspirations')
+    } else {
+      await supabase.from('soaps').insert({
+        user_id: session.user.id,
+        name: soap.name,
+        mode: soap.mode,
+        format: soap.format,
+        body_zone: soap.body_zone,
+        ingredients: soap.ingredients,
+        color: soap.color,
+        shape: soap.shape,
+        scent_profile: soap.scent_profile,
+        target_problem: soap.target_problem,
+        texture: soap.texture,
+        mousse: soap.mousse,
+        forked_from: soap.id,
+        is_public: false,
+      })
+      await supabase.from('soaps').update({ fork_count: soap.fork_count + 1 }).eq('id', soap.id)
+      setIsFavorited(true)
+      showToast('Ajouté aux inspirations ✓')
+    }
+    setFavLoading(false)
+  }
+
+  const handleForkToWizard = () => {
     if (!session) { router.push('/auth/login'); return }
     if (!soap) return
-
-    await supabase.from('soaps').update({ fork_count: soap.fork_count + 1 }).eq('id', soap.id)
-
     setRecette({
       ingredients: soap.ingredients,
       format: soap.format,
@@ -108,7 +152,6 @@ export default function SavonDetailScreen() {
       texture: soap.texture || 'lisse',
       mousse: soap.mousse || 'moussant',
     })
-
     showToast('Recette chargée dans l\'Atelier')
     router.push({ pathname: '/(tabs)/creer', params: { step: 'flacon', copyName: `Copie de ${soap.name}` } })
   }
@@ -201,11 +244,16 @@ export default function SavonDetailScreen() {
 
             <TouchableOpacity
               style={styles.navBtn}
-              onPress={handleFork}
+              onPress={handleToggleFavorite}
+              disabled={favLoading}
               accessibilityRole="button"
-              accessibilityLabel="Copier cette recette"
+              accessibilityLabel={isFavorited ? "Retirer des inspirations" : "Ajouter aux inspirations"}
             >
-              <Ionicons name="copy-outline" size={17} color={colors.text} />
+              <Ionicons
+                name={isFavorited ? 'heart' : 'heart-outline'}
+                size={17}
+                color={isFavorited ? '#e05555' : colors.text}
+              />
             </TouchableOpacity>
           </View>
         </View>
@@ -326,23 +374,35 @@ export default function SavonDetailScreen() {
 
       {/* ─── Bottom sticky bar ─── */}
       <View style={[styles.stickyBar, { backgroundColor: colors.surface }]}>
-        <TouchableOpacity
-          style={[styles.commanderBtn, { backgroundColor: adding ? colors.overlay : colors.primary }]}
-          onPress={handleCommander}
-          disabled={adding}
-          accessibilityRole="button"
-          accessibilityLabel={isAlreadyInCart ? "Commander" : "Ajouter au panier"}
-          activeOpacity={adding ? 1 : 0.85}
-        >
-          {adding ? (
-            <ActivityIndicator size="small" color={colors.buttonPrimaryText} />
-          ) : (
-            <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
-          )}
-          <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>
-            {adding ? 'Ajout...' : isAlreadyInCart ? 'Commander' : 'Ajouter au panier'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.stickyRow}>
+          <TouchableOpacity
+            style={[styles.forkBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            onPress={handleForkToWizard}
+            accessibilityRole="button"
+            accessibilityLabel="Personnaliser ce savon dans l'Atelier"
+            activeOpacity={0.75}
+          >
+            <Ionicons name="color-wand-outline" size={20} color={colors.primary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.commanderBtn, { flex: 1, backgroundColor: adding ? colors.overlay : colors.primary }]}
+            onPress={handleCommander}
+            disabled={adding}
+            accessibilityRole="button"
+            accessibilityLabel={isAlreadyInCart ? "Commander" : "Ajouter au panier"}
+            activeOpacity={adding ? 1 : 0.85}
+          >
+            {adding ? (
+              <ActivityIndicator size="small" color={colors.buttonPrimaryText} />
+            ) : (
+              <Ionicons name="bag-outline" size={16} color={colors.buttonPrimaryText} />
+            )}
+            <Text style={[styles.commanderBtnText, { color: colors.buttonPrimaryText }]}>
+              {adding ? 'Ajout...' : isAlreadyInCart ? 'Commander' : 'Ajouter au panier'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <Toast message={toastMessage} visible={toastVisible} />
@@ -611,6 +671,19 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     paddingTop: 17,
     paddingHorizontal: 24,
+  },
+  stickyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  forkBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   commanderBtn: {
     height: 56,
