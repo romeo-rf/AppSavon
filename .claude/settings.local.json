@@ -52,7 +52,25 @@
       "Bash(find /c/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon/.worktrees/design-system -name *plan* -o -name *task*)",
       "Bash(find /c/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon -name *spec* -o -name *typography*)",
       "mcp__claude_ai_Supabase__apply_migration",
-      "Bash(grep -rn \"''#[0-9a-fA-F]\\\\{3,8\\\\}''\\\\|\"\"#[0-9a-fA-F]\\\\{3,8\\\\}\"\"\" constants/ --include=\"*.ts\")"
+      "Bash(grep -rn \"''#[0-9a-fA-F]\\\\{3,8\\\\}''\\\\|\"\"#[0-9a-fA-F]\\\\{3,8\\\\}\"\"\" constants/ --include=\"*.ts\")",
+      "Bash(cat app/\\\\\\(tabs\\\\\\)/index.tsx)",
+      "Bash(cd:*)",
+      "Bash(npm run:*)",
+      "WebSearch",
+      "WebFetch(domain:unsplash.com)",
+      "Bash(curl -sI \"https://images.pexels.com/photos/16244099/pexels-photo-16244099.jpeg\")",
+      "WebFetch(domain:www.pexels.com)",
+      "Bash(curl -sL \"https://images.pexels.com/photos/16244099/pexels-photo-16244099.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"savon-naturel.jpg\")",
+      "Bash(curl -sL \"https://images.pexels.com/photos/10853720/pexels-photo-10853720.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"savon-fleurs.jpg\")",
+      "Bash(curl -sL \"https://images.pexels.com/photos/14017563/pexels-photo-14017563.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"savon-colore.jpg\")",
+      "Bash(curl -sL \"https://images.pexels.com/photos/7615806/pexels-photo-7615806.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"savon-feuilles.jpg\")",
+      "Bash(curl -sL \"https://images.pexels.com/photos/6690843/pexels-photo-6690843.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"savon-blanc.jpg\")",
+      "Bash(BASE=\"https://images.pexels.com/photos\")",
+      "Bash(DEST=\"/c/Users/romeo/OneDrive/Bureau/ECE/Create/App/AppSavon/assets/images\")",
+      "Bash(for id:*)",
+      "Bash(do)",
+      "Bash(curl -sL \"$BASE/$id/pexels-photo-$id.jpeg?auto=compress&cs=tinysrgb&w=600\" -o \"$DEST/tmp_$id.jpg\")",
+      "Bash(done)"
     ]
   }
 }

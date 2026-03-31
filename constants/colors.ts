@@ -1,7 +1,7 @@
-import { useColorScheme } from 'react-native'
+import { useSettingsStore } from '@/store/useSettingsStore'
 
 export const LightColors = {
-  background: '#fafaf8',
+  background: '#f9f9f7',
   surface: '#ffffff',
   primary: '#6c2f00',
   primaryGradient: ['#6c2f00', '#8b4513'] as [string, string],
@@ -94,6 +94,6 @@ export type ColorTheme = {
 }
 
 export function useColors(): ColorTheme {
-  const scheme = useColorScheme()
-  return scheme === 'dark' ? DarkColors : LightColors
+  const darkMode = useSettingsStore(s => s.darkMode)
+  return darkMode ? DarkColors : LightColors
 }

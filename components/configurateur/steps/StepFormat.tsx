@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, Image, StyleSheet, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
@@ -20,7 +20,14 @@ const OPTIONS: { value: SoapFormat; label: string; image: any }[] = [
 export function StepFormat({ onSelect, selected }: Props) {
   const colors = useColors()
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={[styles.title, { color: colors.primary }]}>
+        {'Choisissez votre\ntexture signature'}
+      </Text>
       <View style={styles.row}>
         {OPTIONS.map(opt => {
           const isSelected = selected === opt.value
@@ -54,15 +61,23 @@ export function StepFormat({ onSelect, selected }: Props) {
           )
         })}
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     paddingHorizontal: 24,
     paddingTop: 16,
+    paddingBottom: 120,
+  },
+  title: {
+    fontFamily: Fonts.headingExtraBold,
+    fontSize: 36,
+    textAlign: 'center',
+    marginBottom: 32,
+    letterSpacing: -0.9,
+    lineHeight: 45,
   },
   row: {
     flexDirection: 'row',

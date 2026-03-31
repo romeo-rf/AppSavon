@@ -1,4 +1,5 @@
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { Image } from 'expo-image'
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -6,14 +7,15 @@ import type { Soap, RecetteIngredient } from '@/types'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 import { Spacing } from '@/constants/spacing'
+import { optimizeImageUrl } from '@/lib/image'
 
 const CARD_IMG_W = 200
 const CARD_IMG_H = 200
 
-function MiniFlacon({ soap }: { soap: Soap }) {
+export function MiniFlacon({ soap, width = CARD_IMG_W, height = CARD_IMG_H }: { soap: Soap; width?: number; height?: number }) {
   const isLiquide = soap.format === 'liquide'
-  const W = CARD_IMG_W
-  const H = CARD_IMG_H
+  const W = width
+  const H = height
 
   const bottlePath = `M ${W * 0.35} 0 L ${W * 0.65} 0 L ${W * 0.65} ${H * 0.15} L ${W} ${H * 0.25} L ${W} ${H} L 0 ${H} L 0 ${H * 0.25} L ${W * 0.35} ${H * 0.15} Z`
 
@@ -36,10 +38,10 @@ function MiniFlacon({ soap }: { soap: Soap }) {
         </ClipPath>
       </Defs>
       <G clipPath={`url(#clip-${soap.id})`}>
-        {couches.map(({ item, y, height }) => (
+        {couches.map(({ item, y, height: layerHeight }) => (
           <Rect
             key={item.ingredient.id}
-            x={0} y={y} width={W} height={height}
+            x={0} y={y} width={W} height={layerHeight}
             fill={item.ingredient.color_hex}
             opacity={0.9}
           />
@@ -70,9 +72,12 @@ export function SavonCard({ soap }: Props) {
       <View style={[styles.imageHeader, { backgroundColor: soap.color ?? '#c4a882' }]}>
         {soap.image_url ? (
           <Image
-            source={{ uri: soap.image_url }}
+            source={optimizeImageUrl(soap.image_url, 400)}
             style={styles.soapImage}
-            resizeMode="contain"
+            contentFit="contain"
+            cachePolicy="memory-disk"
+            transition={150}
+            recyclingKey={soap.id}
           />
         ) : (
           <MiniFlacon soap={soap} />

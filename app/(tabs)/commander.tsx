@@ -8,7 +8,6 @@ import {
   Modal,
   ActivityIndicator,
   TextInput,
-  Platform,
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -18,6 +17,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { useCartStore } from '@/store/useCartStore'
 import { CartItem } from '@/components/commande/CartItem'
 import { PrimaryButton } from '@/components/ui/PrimaryButton'
+import { WizardHeader } from '@/components/ui/WizardHeader'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 
@@ -25,7 +25,7 @@ type Step = 1 | 2 | 3
 type PaymentMethod = 'card' | 'apple' | 'paypal'
 
 const STEP_LABELS = ['SAVON', 'ADRESSE', 'PAIEMENT'] as const
-const EMPTY_ADDRESS = { firstname: '', lastname: '', street: '', zip: '', city: '' }
+const EMPTY_ADDRESS = { street: '', zip: '', city: '' }
 
 export default function CommanderScreen() {
   const router = useRouter()
@@ -51,6 +51,7 @@ export default function CommanderScreen() {
   const handlePay = async () => {
     if (!session) return
     setPaying(true)
+    const groupId = crypto.randomUUID()
     for (const item of items) {
       await supabase.from('orders').insert({
         user_id: session.user.id,
@@ -60,6 +61,7 @@ export default function CommanderScreen() {
         gift_message: item.is_gift && item.gift_message ? item.gift_message : null,
         address,
         status: 'confirmed',
+        group_id: groupId,
       })
     }
     await clearCart(session.user.id)
@@ -70,29 +72,20 @@ export default function CommanderScreen() {
   const canGoToStep2 = items.length > 0
   const canPay = Object.values(address).every(v => v.trim().length > 0)
 
+  const handleBack = () => {
+    if (step > 1) setStep((step - 1) as Step)
+    else router.back()
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* ── HEADER ── */}
-      <View style={[styles.header, { backgroundColor: colors.background }]}>
-        <TouchableOpacity
-          style={styles.headerLeft}
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Retour"
-        >
-          <Ionicons name="arrow-back" size={16} color={colors.text} />
-          <Text style={[styles.headerTitle, { color: colors.text }]}>L'ATELIER</Text>
-        </TouchableOpacity>
-
-        <View style={styles.headerRight}>
-          <Ionicons name="bag-outline" size={16} color={colors.text} />
-          {items.length > 0 && (
-            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.badgeText, { color: colors.buttonPrimaryText }]}>{items.length}</Text>
-            </View>
-          )}
-        </View>
-      </View>
+      <WizardHeader
+        showBack
+        onBack={handleBack}
+        showCancel
+        onCancel={() => router.back()}
+      />
 
       {/* ── STEPPER ── */}
       <View style={[styles.stepper, { backgroundColor: colors.surface, borderBottomColor: 'rgba(218,194,182,0.2)' }]}>
@@ -211,33 +204,7 @@ export default function CommanderScreen() {
           <>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>L'Adresse de livraison</Text>
 
-            {/* Row 1: Prénom + Nom */}
-            <View style={styles.inputRow}>
-              <View style={styles.inputHalf}>
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>PRÉNOM</Text>
-                <TextInput
-                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
-                  placeholder="Jean"
-                  placeholderTextColor={colors.textTertiary}
-                  value={address.firstname}
-                  onChangeText={v => setAddress({ ...address, firstname: v })}
-                  accessibilityLabel="Prénom"
-                />
-              </View>
-              <View style={styles.inputHalf}>
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>NOM</Text>
-                <TextInput
-                  style={[styles.input, { backgroundColor: colors.filterPillInactive, color: colors.text }]}
-                  placeholder="Dupont"
-                  placeholderTextColor={colors.textTertiary}
-                  value={address.lastname}
-                  onChangeText={v => setAddress({ ...address, lastname: v })}
-                  accessibilityLabel="Nom"
-                />
-              </View>
-            </View>
-
-            {/* Row 2: Rue */}
+            {/* Row 1: Rue */}
             <View style={styles.inputFull}>
               <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>RUE</Text>
               <TextInput
@@ -400,21 +367,6 @@ export default function CommanderScreen() {
         )}
       </ScrollView>
 
-      {/* ── BACK BUTTON (steps 2 & 3) ── */}
-      {step > 1 && (
-        <View style={[styles.backRow, { backgroundColor: colors.background, borderTopColor: 'rgba(218,194,182,0.2)' }]}>
-          <TouchableOpacity
-            style={[styles.backBtn, { borderColor: 'colors.border' }]}
-            onPress={() => setStep((step - 1) as Step)}
-            accessibilityRole="button"
-            accessibilityLabel="Retour à l'étape précédente"
-          >
-            <Ionicons name="arrow-back" size={16} color={colors.textSecondary} />
-            <Text style={[styles.backBtnText, { color: colors.textSecondary }]}>Retour</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {/* ── MODAL ajout savon ── */}
       <Modal visible={addModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
@@ -460,55 +412,6 @@ export default function CommanderScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-
-  // ── HEADER ──
-  header: {
-    height: 80,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 4,
-    zIndex: 10,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerTitle: {
-    fontFamily: Fonts.heading,
-    fontSize: 20,
-    letterSpacing: -1,
-    textTransform: 'uppercase',
-  },
-  headerRight: {
-    position: 'relative',
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -4,
-    borderRadius: 9999,
-    minWidth: 16,
-    height: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  badgeText: {
-    fontFamily: Fonts.heading,
-    fontSize: 10,
   },
 
   // ── STEPPER ──
@@ -780,27 +683,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bodyMedium,
     fontSize: 12,
     marginTop: 4,
-  },
-
-  // ── BACK ROW ──
-  backRow: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 9999,
-    borderWidth: 1,
-  },
-  backBtnText: {
-    fontFamily: Fonts.bodySemiBold,
-    fontSize: 14,
   },
 
   // ── MODAL ──

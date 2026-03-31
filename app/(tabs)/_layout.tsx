@@ -88,6 +88,7 @@ export default function TabLayout() {
         options={{
           title: 'Créer',
           tabBarButton: (props) => <CreerButton {...props} />,
+          tabBarStyle: { display: 'none' },
         }}
       />
 
@@ -107,7 +108,7 @@ export default function TabLayout() {
       />
 
       {/* Routes accessibles mais cachées de la tab bar */}
-      <Tabs.Screen name="commander" options={{ href: null }} />
+      <Tabs.Screen name="commander" options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   )
 }

@@ -1,6 +1,5 @@
-import { View, Text, TouchableOpacity, Image, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Dimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useColors } from '@/constants/colors'
 import { Fonts } from '@/constants/typography'
 import type { BodyZone, SkinType, SkinTypeCheveux } from '@/types'
@@ -11,159 +10,151 @@ interface Props {
   selected?: SkinType | SkinTypeCheveux | null
 }
 
-// Photos pour les types de peau principaux (null = placeholder jusqu'à ce que les images soient fournies)
-const PEAU_PHOTOS: Partial<Record<SkinType, any>> = {
-  seche: (() => { try { return require('../../../assets/images/peau-seche.png') } catch { return null } })(),
-  normale: (() => { try { return require('../../../assets/images/peau-normale.png') } catch { return null } })(),
-}
+const { width } = Dimensions.get('window')
+const H_PAD = 24
+const GAP = 12
+const CARD_WIDTH_2 = (width - H_PAD * 2 - GAP) / 2
+const CARD_WIDTH_3 = (width - H_PAD * 2 - GAP * 2) / 3
+const CARD_HEIGHT = 130
+const CARD_HEIGHT_3 = 110
 
-const SKIN_COLORS: Record<SkinType, string> = {
-  seche: '#C8A87A',
-  grasse: '#A8C4B0',
-  mixte: '#B8B0C8',
-  sensible: '#C8A8B0',
-  normale: '#D4B896',
-}
-
-const OPTIONS_STANDARD: { value: SkinType; label: string; icon: string; desc?: string }[] = [
-  { value: 'seche', label: 'Sèche', icon: 'water-outline', desc: 'Peau qui tiraille' },
-  { value: 'grasse', label: 'Grasse', icon: 'water', desc: 'Excès de sébum' },
-  { value: 'mixte', label: 'Mixte', icon: 'contrast-outline', desc: 'Zone T grasse' },
-  { value: 'sensible', label: 'Sensible', icon: 'leaf-outline', desc: 'Rougeurs fréquentes' },
-  { value: 'normale', label: 'Normale', icon: 'checkmark-circle-outline', desc: 'Équilibre parfait' },
+const OPTIONS_STANDARD: { value: SkinType; label: string; icon: string; desc: string }[] = [
+  { value: 'seche',    label: 'Sèche',    icon: 'water-outline',          desc: 'Peau qui tiraille' },
+  { value: 'grasse',   label: 'Grasse',   icon: 'water',                  desc: 'Excès de sébum' },
+  { value: 'mixte',    label: 'Mixte',    icon: 'contrast-outline',       desc: 'Zone T grasse' },
+  { value: 'sensible', label: 'Sensible', icon: 'leaf-outline',           desc: 'Rougeurs fréquentes' },
+  { value: 'normale',  label: 'Normale',  icon: 'checkmark-circle-outline', desc: 'Équilibre parfait' },
 ]
 
 const OPTIONS_CHEVEUX: { value: SkinTypeCheveux; label: string; icon: string }[] = [
-  { value: 'sec', label: 'Sec', icon: 'water-outline' },
-  { value: 'gras', label: 'Gras', icon: 'water' },
+  { value: 'sec',      label: 'Sec',      icon: 'water-outline' },
+  { value: 'gras',     label: 'Gras',     icon: 'water' },
   { value: 'sensible', label: 'Sensible', icon: 'leaf-outline' },
-  { value: 'fin', label: 'Fin', icon: 'remove-outline' },
-  { value: 'epais', label: 'Épais', icon: 'reorder-three-outline' },
-  { value: 'frises', label: 'Frisés', icon: 'git-branch-outline' },
-  { value: 'boucles', label: 'Bouclés', icon: 'sync-outline' },
-  { value: 'afro', label: 'Afro', icon: 'sparkles-outline' },
-  { value: 'colores', label: 'Colorés', icon: 'color-palette-outline' },
-  { value: 'lisses', label: 'Lisses', icon: 'remove-circle-outline' },
+  { value: 'fin',      label: 'Fin',      icon: 'remove-outline' },
+  { value: 'epais',    label: 'Épais',    icon: 'reorder-three-outline' },
+  { value: 'frises',   label: 'Frisés',   icon: 'git-branch-outline' },
+  { value: 'boucles',  label: 'Bouclés',  icon: 'sync-outline' },
+  { value: 'afro',     label: 'Afro',     icon: 'sparkles-outline' },
+  { value: 'colores',  label: 'Colorés',  icon: 'color-palette-outline' },
+  { value: 'lisses',   label: 'Lisses',   icon: 'remove-circle-outline' },
 ]
 
 export function StepPeau({ zone, onSelect, selected }: Props) {
   const colors = useColors()
   const isCheveux = zone === 'cheveux'
-  const title = isCheveux ? 'Votre type de cheveux' : 'Votre peau'
+  const title = isCheveux ? 'Votre type\nde cheveux' : 'Votre peau'
+
+  const cardSelected = (value: string) => selected === value
 
   if (isCheveux) {
     return (
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: colors.primary }]}>{title}</Text>
-        <View style={styles.pillsGrid}>
-          {OPTIONS_CHEVEUX.map(opt => (
-            <TouchableOpacity
-              key={opt.value}
-              style={[
-                styles.pill,
-                { backgroundColor: colors.filterPillInactive },
-                selected === opt.value && { backgroundColor: colors.primary + '20', borderWidth: 1, borderColor: colors.primary },
-              ]}
-              onPress={() => onSelect(opt.value as any)}
-              accessibilityRole="button"
-              accessibilityLabel={opt.label}
-              activeOpacity={0.75}
-            >
-              <Ionicons name={opt.icon as any} size={16} color={colors.primary} />
-              <Text style={[styles.pillText, { color: colors.textSecondary }]}>{opt.label}</Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.grid3}>
+          {OPTIONS_CHEVEUX.map((opt, i) => {
+            const isSelected = cardSelected(opt.value)
+            const isLast = i === OPTIONS_CHEVEUX.length - 1
+            const isAloneOnRow = isLast && i % 3 === 0
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                style={[
+                  styles.card3,
+                  {
+                    width: isAloneOnRow ? width - H_PAD * 2 : CARD_WIDTH_3,
+                    backgroundColor: isSelected ? colors.primary + '18' : colors.surface,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                    shadowColor: colors.text,
+                  },
+                ]}
+                onPress={() => onSelect(opt.value as any)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={opt.label}
+              >
+                <Ionicons name={opt.icon as any} size={24} color={colors.primary} />
+                <Text style={[styles.card3Label, { color: colors.text }]}>{opt.label}</Text>
+                {isSelected && (
+                  <View style={styles.checkmark}>
+                    <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                  </View>
+                )}
+              </TouchableOpacity>
+            )
+          })}
         </View>
       </ScrollView>
     )
   }
 
-  // Peau : 2×2 grid pour les 4 premiers + rangée finale pour Normale
   const grid = OPTIONS_STANDARD.slice(0, 4)
-  const featured = OPTIONS_STANDARD[4] // Normale
+  const featured = OPTIONS_STANDARD[4]
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
       <Text style={[styles.title, { color: colors.primary }]}>{title}</Text>
 
-      <View style={styles.grid}>
+      {/* 2×2 grid */}
+      <View style={styles.grid2}>
         {grid.map(opt => {
-          const photo = PEAU_PHOTOS[opt.value] ?? null
+          const isSelected = cardSelected(opt.value)
           return (
             <TouchableOpacity
               key={opt.value}
               style={[
                 styles.card,
-                { backgroundColor: colors.border },
+                {
+                  width: CARD_WIDTH_2,
+                  backgroundColor: isSelected ? colors.primary + '18' : colors.surface,
+                  borderColor: isSelected ? colors.primary : colors.border,
+                  shadowColor: colors.text,
+                },
               ]}
               onPress={() => onSelect(opt.value as any)}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel={opt.label}
             >
-              {photo ? (
-                <Image source={photo} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-              ) : (
-                <View style={[StyleSheet.absoluteFillObject, { backgroundColor: SKIN_COLORS[opt.value] }]} />
-              )}
-              <View style={styles.iconBadge}>
-                <Ionicons name={opt.icon as any} size={18} color={colors.primary} />
-              </View>
+              <Ionicons name={opt.icon as any} size={28} color={colors.primary} />
               <Text style={[styles.cardLabel, { color: colors.text }]}>{opt.label}</Text>
-              {selected === opt.value && (
-                <View
-                  pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFillObject,
-                    { borderWidth: 2, borderColor: colors.primary, borderRadius: 16 },
-                  ]}
-                />
+              <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>{opt.desc}</Text>
+              {isSelected && (
+                <View style={styles.checkmark}>
+                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                </View>
               )}
             </TouchableOpacity>
           )
         })}
       </View>
 
-      {/* Normale — carte pleine largeur */}
+      {/* Normale — pleine largeur */}
       {featured && (() => {
-        const photo = PEAU_PHOTOS[featured.value] ?? null
+        const isSelected = cardSelected(featured.value)
         return (
           <TouchableOpacity
             style={[
               styles.featuredCard,
-              { backgroundColor: colors.border },
+              {
+                backgroundColor: isSelected ? colors.primary + '18' : colors.surface,
+                borderColor: isSelected ? colors.primary : colors.border,
+                shadowColor: colors.text,
+              },
             ]}
             onPress={() => onSelect(featured.value as any)}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={featured.label}
           >
-            {photo ? (
-              <Image source={photo} style={styles.featuredImage} resizeMode="cover" />
-            ) : (
-              <View style={[styles.featuredImage, { backgroundColor: SKIN_COLORS[featured.value] }]} />
-            )}
-            <LinearGradient
-              colors={['transparent', 'rgba(108,47,0,0.5)']}
-              style={StyleSheet.absoluteFillObject}
-            />
-            <View style={styles.featuredContent}>
-              <Text style={[styles.featuredLabel, { color: colors.primary }]}>{featured.label}</Text>
-              {featured.desc && (
-                <Text style={[styles.featuredDesc, { color: colors.textSecondary }]}>{featured.desc.toUpperCase()}</Text>
-              )}
+            <Ionicons name={featured.icon as any} size={28} color={colors.primary} />
+            <View style={styles.featuredText}>
+              <Text style={[styles.cardLabel, { color: colors.text }]}>{featured.label}</Text>
+              <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>{featured.desc}</Text>
             </View>
-            <View style={styles.featuredCheck}>
-              <Ionicons name="radio-button-on" size={22} color={colors.primary} />
-            </View>
-            {selected === featured.value && (
-              <View
-                pointerEvents="none"
-                style={[
-                  StyleSheet.absoluteFillObject,
-                  { borderWidth: 2, borderColor: colors.primary, borderRadius: 16 },
-                ]}
-              />
+            {isSelected && (
+              <View style={styles.checkmark}>
+                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              </View>
             )}
           </TouchableOpacity>
         )
@@ -172,13 +163,11 @@ export function StepPeau({ zone, onSelect, selected }: Props) {
   )
 }
 
-const CARD_SIZE = 160
-
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 24,
+    paddingHorizontal: H_PAD,
     paddingTop: 8,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
   title: {
     fontFamily: Fonts.headingExtraBold,
@@ -190,87 +179,79 @@ const styles = StyleSheet.create({
   },
 
   // 2×2 grid
-  grid: {
+  grid2: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 16,
-    justifyContent: 'center',
-    marginBottom: 16,
+    gap: GAP,
+    marginBottom: GAP,
   },
   card: {
-    width: CARD_SIZE,
-    height: CARD_SIZE,
+    height: CARD_HEIGHT,
     borderRadius: 16,
-    overflow: 'hidden',
+    borderWidth: 1.5,
+    padding: 16,
     justifyContent: 'flex-end',
-    padding: 12,
-  },
-  iconBadge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardLabel: {
     fontFamily: Fonts.heading,
-    fontSize: 16,
+    fontSize: 17,
+    marginTop: 8,
+  },
+  cardDesc: {
+    fontFamily: Fonts.bodyRegular,
+    fontSize: 12,
+    marginTop: 2,
   },
 
   // Normale full-width
   featuredCard: {
     borderRadius: 16,
-    overflow: 'hidden',
-    height: 80,
+    borderWidth: 1.5,
+    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 16,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  featuredImage: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: 100,
-    height: '100%',
-  },
-  featuredContent: {
-    marginLeft: 116,
+  featuredText: {
     flex: 1,
   },
-  featuredLabel: {
-    fontFamily: Fonts.heading,
-    fontSize: 18,
-  },
-  featuredDesc: {
-    fontFamily: Fonts.headingSemiBold,
-    fontSize: 10,
-    letterSpacing: 0.5,
-    marginTop: 2,
-  },
-  featuredCheck: {
-    marginRight: 16,
-  },
 
-  // Cheveux pills
-  pillsGrid: {
+  // 3-column grid (cheveux)
+  grid3: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: GAP,
   },
-  pill: {
-    flexDirection: 'row',
+  card3: {
+    height: CARD_HEIGHT_3,
+    borderRadius: 16,
+    borderWidth: 1.5,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 9999,
+    justifyContent: 'center',
+    gap: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  pillText: {
+  card3Label: {
     fontFamily: Fonts.heading,
     fontSize: 13,
-    lineHeight: 18,
+    textAlign: 'center',
+  },
+
+  // Checkmark (shared)
+  checkmark: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
   },
 })

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { View, Text, TouchableOpacity, Switch, ScrollView, StyleSheet, Alert } from 'react-native'
+import { View, Text, TouchableOpacity, Switch, ScrollView, StyleSheet, Alert, Share } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
@@ -7,7 +7,7 @@ import { useColors } from '@/constants/colors'
 import { Fonts, Typography } from '@/constants/typography'
 import { Spacing } from '@/constants/spacing'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useSettingsStore } from '@/store/useSettingsStore'
+import { useSettingsStore, selectDefaultAddress } from '@/store/useSettingsStore'
 
 // ── Icon chip ────────────────────────────────────────────────────────────────
 function IconChip({ name, bg, color }: { name: string; bg: string; color: string }) {
@@ -91,13 +91,19 @@ function Divider() {
 
 const soon = () => Alert.alert('Bientôt disponible', 'Cette fonctionnalité arrive prochainement.')
 
+const handleShare = () => Share.share({
+  title: 'Mon Beau Savon',
+  message: '🌿 Découvre Mon Beau Savon, la marketplace de savons artisanaux faits avec amour ! Crée, personnalise et commande des savons naturels. Télécharge l\'app : https://monbeausavon.fr',
+})
+
 // ── Main screen ──────────────────────────────────────────────────────────────
 export default function ParametresScreen() {
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const { signOut } = useAuthStore()
-  const { darkMode, notifications, setDarkMode, setNotifications, defaultAddress } = useSettingsStore()
+  const { darkMode, notifications, setDarkMode, setNotifications } = useSettingsStore()
+  const defaultAddress = useSettingsStore(selectDefaultAddress)
 
   const handleSignOut = () => {
     Alert.alert('Déconnexion', 'Confirmer la déconnexion ?', [
@@ -164,7 +170,7 @@ export default function ParametresScreen() {
             iconColor="#F9A825"
             label="Mes commandes"
             sublabel="Historique et suivi"
-            onPress={() => router.push('/(tabs)/profil')}
+            onPress={() => router.push('/mes-commandes' as any)}
           />
           <Divider />
           <SettingRow
@@ -237,11 +243,12 @@ export default function ParametresScreen() {
           />
           <Divider />
           <SettingRow
-            icon="star-outline"
-            iconBg="#FFF8E1"
-            iconColor="#F57F17"
-            label="Noter l'application"
-            onPress={soon}
+            icon="share-social-outline"
+            iconBg="#E8F5E9"
+            iconColor="#2E7D32"
+            label="Partager l'application"
+            sublabel="Inviter des amis"
+            onPress={handleShare}
           />
         </Section>
 

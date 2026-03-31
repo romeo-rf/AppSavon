@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 24,
     paddingTop: 4,
-    paddingBottom: 48,
+    paddingBottom: 120,
   },
   title: {
     fontFamily: Fonts.heading,

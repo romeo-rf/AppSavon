@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { Stack } from 'expo-router'
+import { ThemeProvider, DefaultTheme, DarkTheme } from '@react-navigation/native'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useSettingsStore } from '@/store/useSettingsStore'
+import { LightColors, DarkColors } from '@/constants/colors'
 import { useFonts } from 'expo-font'
 import {
   PlusJakartaSans_400Regular,
@@ -24,6 +27,14 @@ import { LoadingScreen } from '@/components/ui/LoadingScreen'
 
 export default function RootLayout() {
   const { setSession, fetchProfile } = useAuthStore()
+  const darkMode = useSettingsStore(s => s.darkMode)
+  const theme = {
+    ...(darkMode ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(darkMode ? DarkTheme.colors : DefaultTheme.colors),
+      background: darkMode ? DarkColors.background : LightColors.background,
+    },
+  }
 
   const [fontsLoaded] = useFonts({
     PlusJakartaSans_400Regular,
@@ -53,5 +64,9 @@ export default function RootLayout() {
 
   if (!fontsLoaded) return <LoadingScreen />
 
-  return <Stack screenOptions={{ headerShown: false }} />
+  return (
+    <ThemeProvider value={theme}>
+      <Stack screenOptions={{ headerShown: false }} />
+    </ThemeProvider>
+  )
 }

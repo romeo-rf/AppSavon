@@ -3,12 +3,10 @@ import { useColors } from '@/constants/colors'
 import { Spacing } from '@/constants/spacing'
 import { Input } from '@/components/ui/Input'
 
-interface Address { firstname: string; lastname: string; street: string; zip: string; city: string }
+interface Address { street: string; zip: string; city: string }
 interface Props { address: Address; onChange: (a: Address) => void }
 
 const FIELDS: { key: keyof Address; label: string; placeholder: string }[] = [
-  { key: 'firstname', label: 'Prénom', placeholder: 'Jean' },
-  { key: 'lastname', label: 'Nom', placeholder: 'Dupont' },
   { key: 'street', label: 'Adresse', placeholder: '12 rue de la Paix' },
   { key: 'zip', label: 'Code postal', placeholder: '75001' },
   { key: 'city', label: 'Ville', placeholder: 'Paris' },

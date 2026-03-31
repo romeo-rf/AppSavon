@@ -18,13 +18,14 @@ import { optimizeImageUrl } from '@/lib/image'
 import { Fonts } from '@/constants/typography'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useRecetteStore } from '@/store/useRecetteStore'
 import type { Soap, Order } from '@/types'
 
 type SoapTab = 'mesSavons' | 'enregistres' | 'commandes'
 
 const TAB_LABELS: Record<SoapTab, string> = {
   mesSavons: 'Mes savons',
-  enregistres: 'Enregistrés',
+  enregistres: 'Inspirations',
   commandes: 'Commandés',
 }
 
@@ -219,31 +220,48 @@ export default function ProfilScreen() {
               style={styles.popoverItem}
               onPress={() => {
                 setOpenCardId(null)
-                router.push(`/savon/${item.id}`)
+                const { setRecette } = useRecetteStore.getState()
+                setRecette({
+                  ingredients: item.ingredients,
+                  format: item.format,
+                  body_zone: item.body_zone,
+                  skin_type: 'normale',
+                  target_problem: item.target_problem || 'aucun',
+                  scent_profile: item.scent_profile || 'neutre',
+                  color: item.color || '#F5F0E8',
+                  shape: item.shape,
+                  mode: item.mode,
+                  texture: item.texture || 'lisse',
+                  mousse: item.mousse || 'moussant',
+                })
+                router.push({ pathname: '/(tabs)/creer', params: { step: 'flacon', copyName: item.forked_from ? item.name : `Copie de ${item.name}` } })
               }}
             >
-              <Ionicons name="create-outline" size={15} color={colors.text} />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>Modifier</Text>
+              <Ionicons name="color-wand-outline" size={15} color={colors.text} />
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>{item.forked_from ? 'Personnaliser' : 'Créer une variante'}</Text>
             </TouchableOpacity>
 
-            <View style={[styles.popoverSep, { backgroundColor: colors.border }]} />
-
-            <TouchableOpacity
-              style={styles.popoverItem}
-              onPress={() => {
-                setOpenCardId(null)
-                handleTogglePublic(item)
-              }}
-            >
-              <Ionicons
-                name={item.is_public ? 'eye-off-outline' : 'eye-outline'}
-                size={15}
-                color={colors.text}
-              />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>
-                {item.is_public ? 'Priver' : 'Rendre public'}
-              </Text>
-            </TouchableOpacity>
+            {!item.forked_from && (
+              <>
+                <View style={[styles.popoverSep, { backgroundColor: colors.border }]} />
+                <TouchableOpacity
+                  style={styles.popoverItem}
+                  onPress={() => {
+                    setOpenCardId(null)
+                    handleTogglePublic(item)
+                  }}
+                >
+                  <Ionicons
+                    name={item.is_public ? 'eye-off-outline' : 'eye-outline'}
+                    size={15}
+                    color={colors.text}
+                  />
+                  <Text style={[styles.popoverLabel, { color: colors.text }]}>
+                    {item.is_public ? 'Priver' : 'Rendre public'}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
 
             <View style={[styles.popoverSep, { backgroundColor: colors.border }]} />
 
@@ -345,10 +363,6 @@ export default function ProfilScreen() {
                   <Text style={[styles.avatarInitials, { color: colors.buttonPrimaryText }]}>
                     {getInitials(profile.username)}
                   </Text>
-                </View>
-                {/* Edit badge */}
-                <View style={[styles.editBadge, { backgroundColor: colors.surface, borderColor: 'rgba(218,194,182,0.2)' }]}>
-                  <Ionicons name="pencil" size={9} color={colors.primary} />
                 </View>
               </View>
 
@@ -485,6 +499,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     borderBottomWidth: 1,
+    marginBottom: 24,
   },
   tabItem: {
     flex: 1,

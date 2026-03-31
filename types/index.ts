@@ -102,12 +102,11 @@ export interface Order {
   id: string
   user_id: string
   soap_id: string
+  group_id: string
   size: SoapSize
   quantity: number
   gift_message: string | null
   address: {
-    firstname: string
-    lastname: string
     street: string
     zip: string
     city: string
@@ -115,4 +114,12 @@ export interface Order {
   status: 'confirmed'
   created_at: string
   soap?: Soap
+}
+
+export interface OrderGroup {
+  group_id: string
+  created_at: string
+  status: string
+  address: Order['address']
+  items: Order[]
 }

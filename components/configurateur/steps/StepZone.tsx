@@ -48,7 +48,7 @@ export function StepZone({ onSelect, selected }: Props) {
               accessibilityRole="button"
               accessibilityLabel={opt.label}
             >
-              <Image source={IMAGES[opt.value]} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+              <Image source={IMAGES[opt.value]} style={styles.image} resizeMode="cover" />
 
               {/* Gradient overlay from bottom */}
               <LinearGradient
@@ -98,6 +98,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
   },
   zoneLabel: {
     fontFamily: Fonts.headingSemiBold,

@@ -9,18 +9,19 @@ import {
   ScrollView,
 } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
+import { Image } from 'expo-image'
 import { supabase } from '@/lib/supabase'
-import { SavonCard } from '@/components/communaute/SavonCard'
+import { MiniFlacon } from '@/components/communaute/SavonCard'
 import { FiltresFeed } from '@/components/communaute/FiltresFeed'
+import { optimizeImageUrl } from '@/lib/image'
 import { Chip } from '@/components/ui/Chip'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useColors } from '@/constants/colors'
 import { Fonts, Typography } from '@/constants/typography'
 import { Spacing } from '@/constants/spacing'
 import type { Soap } from '@/types'
-
-type Tab = 'tendances' | 'recents'
 
 const EMPTY_FILTRES = { format: '', body_zone: '', scent_profile: '', target_problem: '' }
 
@@ -35,7 +36,7 @@ const QUICK_FILTERS = [
 export default function FeedScreen() {
   const colors = useColors()
   const router = useRouter()
-  const [tab, setTab] = useState<Tab>('tendances')
+  const insets = useSafeAreaInsets()
   const [search, setSearch] = useState('')
   const [filtres, setFiltres] = useState(EMPTY_FILTRES)
   const [activeQuickFilter, setActiveQuickFilter] = useState('')
@@ -58,17 +59,15 @@ export default function FeedScreen() {
     if (filtres.scent_profile) query = query.eq('scent_profile', filtres.scent_profile)
     if (filtres.target_problem) query = query.eq('target_problem', filtres.target_problem)
 
-    query = tab === 'tendances'
-      ? query.order('fork_count', { ascending: false })
-      : query.order('created_at', { ascending: false })
+    query = query.order('fork_count', { ascending: false })
 
     const { data } = await query.limit(30)
     setSoaps((data as Soap[]) ?? [])
     setLoading(false)
-  }, [tab, search, filtres])
+  }, [search, filtres])
 
   useFocusEffect(useCallback(() => { fetchSoaps() }, [fetchSoaps]))
-  useEffect(() => { fetchSoaps() }, [tab, filtres])
+  useEffect(() => { fetchSoaps() }, [filtres])
 
   const handleQuickFilter = (value: string) => {
     setActiveQuickFilter(value)
@@ -86,22 +85,26 @@ export default function FeedScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Sticky header */}
-      <View style={[styles.header, { backgroundColor: colors.surface }]}>
-        <TouchableOpacity
-          style={styles.headerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Rechercher"
-        >
-          <Ionicons name="search" size={18} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={[Typography.appHeader, { color: colors.primary }]}>Mon Beau Savon</Text>
-        <TouchableOpacity
-          style={styles.headerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-        >
-          <Ionicons name="notifications-outline" size={16} color={colors.text} />
-        </TouchableOpacity>
+      <View style={{ backgroundColor: colors.background }}>
+        <View style={{ height: insets.top }} />
+        <View style={[styles.header, { backgroundColor: colors.background }]}>
+          <TouchableOpacity
+            style={styles.headerIcon}
+            accessibilityRole="button"
+            accessibilityLabel="Rechercher"
+          >
+            <Ionicons name="search" size={18} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={[Typography.appHeader, { color: colors.primary }]}>Mon Beau Savon</Text>
+          <TouchableOpacity
+            style={styles.headerIcon}
+            onPress={() => router.push('/(tabs)/commander')}
+            accessibilityRole="button"
+            accessibilityLabel="Mon panier"
+          >
+            <Ionicons name="cart-outline" size={20} color={colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -209,7 +212,7 @@ export default function FeedScreen() {
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Tendances</Text>
           <TouchableOpacity
-            onPress={() => setTab('tendances')}
+            onPress={() => router.push('/feed-list?type=tendances' as any)}
             accessibilityRole="button"
             accessibilityLabel="Voir tout les tendances"
           >
@@ -227,9 +230,37 @@ export default function FeedScreen() {
             .sort((a, b) => b.fork_count - a.fork_count)
             .slice(0, 10)
             .map(item => (
-              <View key={item.id} style={styles.horizontalCardWrapper}>
-                <SavonCard soap={item} />
-              </View>
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.feedCard, { backgroundColor: item.color ?? '#e8f3f1' }]}
+                onPress={() => router.push(`/savon/${item.id}`)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`Voir ${item.name}`}
+              >
+                {item.image_url ? (
+                  <Image
+                    source={optimizeImageUrl(item.image_url, 320)}
+                    style={styles.feedImage}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={150}
+                    recyclingKey={item.id}
+                  />
+                ) : (
+                  <MiniFlacon soap={item} width={160} height={208} />
+                )}
+                <View style={[styles.feedBadge, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
+                  <Ionicons name="git-branch-outline" size={10} color="#fff" />
+                  <Text style={styles.feedBadgeText}>{item.fork_count}</Text>
+                </View>
+                <View style={styles.feedOverlay}>
+                  <View style={styles.feedOverlayInner}>
+                    <Text style={[styles.feedName, { color: colors.primary }]} numberOfLines={2}>{item.name}</Text>
+                    <Text style={[styles.feedAuthor, { color: colors.textSecondary }]}>@{item.profiles?.username ?? '…'}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
             ))}
         </ScrollView>
 
@@ -237,7 +268,7 @@ export default function FeedScreen() {
         <View style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Récents</Text>
           <TouchableOpacity
-            onPress={() => setTab('recents')}
+            onPress={() => router.push('/feed-list?type=recents' as any)}
             accessibilityRole="button"
             accessibilityLabel="Voir tous les récents"
           >
@@ -255,9 +286,39 @@ export default function FeedScreen() {
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
             .slice(0, 10)
             .map(item => (
-              <View key={item.id} style={styles.horizontalCardWrapper}>
-                <SavonCard soap={item} />
-              </View>
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.feedCard, { backgroundColor: item.color ?? '#e8f3f1' }]}
+                onPress={() => router.push(`/savon/${item.id}`)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`Voir ${item.name}`}
+              >
+                {item.image_url ? (
+                  <Image
+                    source={optimizeImageUrl(item.image_url, 320)}
+                    style={styles.feedImage}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={150}
+                    recyclingKey={item.id}
+                  />
+                ) : (
+                  <MiniFlacon soap={item} width={160} height={208} />
+                )}
+                <View style={[styles.feedBadge, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
+                  <Ionicons name="time-outline" size={10} color="#fff" />
+                  <Text style={styles.feedBadgeText}>
+                    {new Date(item.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
+                  </Text>
+                </View>
+                <View style={styles.feedOverlay}>
+                  <View style={styles.feedOverlayInner}>
+                    <Text style={[styles.feedName, { color: colors.primary }]} numberOfLines={2}>{item.name}</Text>
+                    <Text style={[styles.feedAuthor, { color: colors.textSecondary }]}>@{item.profiles?.username ?? '…'}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
             ))}
         </ScrollView>
 
@@ -287,7 +348,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
     height: 64,
-    paddingTop: Spacing.md,
   },
   headerIcon: {
     width: 32,
@@ -401,8 +461,61 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.sm,
     gap: Spacing.sm2,
   },
-  horizontalCardWrapper: {
-    width: 200,
+
+  // Feed-style cards (matching feed-list.tsx)
+  feedCard: {
+    width: 160,
+    height: 208,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  feedImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 160,
+    height: 208,
+  },
+  feedBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    borderRadius: 9999,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    zIndex: 1,
+  },
+  feedBadgeText: {
+    fontFamily: Fonts.bodySemiBold,
+    fontSize: 10,
+    color: '#fff',
+  },
+  feedOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 8,
+  },
+  feedOverlayInner: {
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
+  feedName: {
+    fontFamily: Fonts.heading,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  feedAuthor: {
+    fontFamily: Fonts.bodyMedium,
+    fontSize: 10,
+    marginTop: 2,
   },
 
   bottomPad: {

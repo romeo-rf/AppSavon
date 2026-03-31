@@ -142,8 +142,8 @@ export function StepMousse({ onSelect, selected }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingTop: 16,
     gap: 16,
   },
   title: {

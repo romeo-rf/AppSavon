@@ -118,8 +118,8 @@ export function StepTexture({ onSelect, selected }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingTop: 16,
   },
   title: {
     fontFamily: Fonts.heading,
