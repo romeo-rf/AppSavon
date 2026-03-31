@@ -14,7 +14,6 @@ import { useRecetteStore } from '@/store/useRecetteStore'
 import { useColors } from '@/constants/colors'
 import { Fonts, Typography } from '@/constants/typography'
 import { detecterAllergenes } from '@/lib/allergenes'
-import { Flacon } from '@/components/flacon/Flacon'
 import { Toast } from '@/components/ui/Toast'
 import { optimizeImageUrl } from '@/lib/image'
 import type { Soap, RecetteIngredient } from '@/types'
@@ -308,30 +307,6 @@ export default function SavonDetailScreen() {
 
         {/* ─── Content section ─── */}
         <View style={styles.contentSection}>
-
-          {/* Visualisation Atelier card */}
-          <View style={[styles.atelierCard, { backgroundColor: colors.background }]}>
-            <Text style={[styles.atelierLabel, { color: colors.overlay }]}>VISUALISATION ATELIER</Text>
-            <View style={styles.atelierFlaconWrapper}>
-              <Flacon
-                recette={{
-                  ingredients: soap.ingredients,
-                  format: soap.format,
-                  body_zone: soap.body_zone,
-                  color: soap.color,
-                  shape: soap.shape,
-                  scent_profile: soap.scent_profile,
-                  target_problem: soap.target_problem,
-                  skin_type: 'normale',
-                  mode: soap.mode,
-                  texture: soap.texture ?? 'lisse',
-                  mousse: soap.mousse ?? 'moussant',
-                }}
-                readonly
-              />
-            </View>
-            <Text style={[styles.atelierCaption, { color: colors.textSecondary }]}>Composition stratifiée par densité</Text>
-          </View>
 
           {/* Ingrédients Précieux section */}
           <View>
