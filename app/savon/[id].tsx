@@ -221,7 +221,7 @@ export default function SavonDetailScreen() {
           <View style={[styles.heroBackground, { backgroundColor: soap.color ?? '#e7e2da' }]}>
             {soap.image_url ? (
               <Image
-                source={optimizeImageUrl(soap.image_url, 800)}
+                source={{ uri: soap.image_url }}
                 style={styles.heroImage}
                 contentFit="cover"
                 cachePolicy="memory-disk"

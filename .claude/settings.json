@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/romeo/.claude/**)",
+      "mcp__claude_ai_Figma__get_metadata",
+      "WebFetch(domain:open-vsx.org)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:marketplace.visualstudio.com)",
+      "mcp__claude_ai_Figma__get_design_context",
+      "WebFetch(domain:raw.githubusercontent.com)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\romeo\\.claude"
+    ]
+  }
+}

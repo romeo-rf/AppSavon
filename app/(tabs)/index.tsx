@@ -240,7 +240,7 @@ export default function FeedScreen() {
               >
                 {item.image_url ? (
                   <Image
-                    source={optimizeImageUrl(item.image_url, 320)}
+                    source={{ uri: item.image_url }}
                     style={styles.feedImage}
                     contentFit="cover"
                     cachePolicy="memory-disk"
@@ -296,7 +296,7 @@ export default function FeedScreen() {
               >
                 {item.image_url ? (
                   <Image
-                    source={optimizeImageUrl(item.image_url, 320)}
+                    source={{ uri: item.image_url }}
                     style={styles.feedImage}
                     contentFit="cover"
                     cachePolicy="memory-disk"
